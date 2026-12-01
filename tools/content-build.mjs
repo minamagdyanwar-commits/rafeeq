@@ -19,8 +19,9 @@ for (const id of order) {
   if (j.id !== id) errs.push(`${id}: id غير مطابق لاسم الملف`);
   for (const k of ['title', 'short', 'icon', 'sub', 'cat', 'labels', 'stages', 'days']) if (j[k] == null) errs.push(`${id}: حقل ناقص ${k}`);
   if (!Array.isArray(j.labels) || j.labels.length !== 3) errs.push(`${id}: labels لازم ٣`);
-  if (!j.stages || j.stages.length !== 4) errs.push(`${id}: stages لازم ٤`);
+  if (!j.stages || j.stages.length < 4) errs.push(`${id}: stages لازم ٤ على الأقل (رحلة المحطات بصفة لكل محطة تزيد عن ٤)`);
   if (j.stageAt && j.stageAt.length !== j.days.length) errs.push(`${id}: stageAt لا يطابق عدد الأيام`);
+  if (j.stageAt && j.stages && j.stageAt.some(x => !Number.isInteger(x) || x < 0 || x >= j.stages.length)) errs.push(`${id}: stageAt خارج نطاق المراحل`);
   j.days.forEach((d, i) => {
     if (!d.title) errs.push(`${id} يوم ${i + 1}: بدون عنوان`);
     if (d.ref == null) errs.push(`${id} يوم ${i + 1}: بدون ref`);
