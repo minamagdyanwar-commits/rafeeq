@@ -137,7 +137,7 @@ function openDay(d){calib();var p=PG()[active],s=load(),c=cur(s,active),n=N(acti
     var B=it[8],bk=(window.__bookText||{})[B.id];if(!bk)return '<article class="pd-v">'+psalm+'</article>';
     var off=bk.pageOffset||0,out='';
     var cnt=B.to-B.from+1;
-    for(var pg=B.from;pg<=B.to;pg++){out+='<section class="bk-page'+(pg===B.from?' on':'')+'" data-bkp="'+(pg-B.from)+'" data-pn="'+ar(pg+off)+'">';
+    for(var pg=B.from;pg<=B.to;pg++){out+='<section class="bk-page'+(pg===B.from?' on':'')+'" data-bkp="'+(pg-B.from)+'" data-pn="'+ar(pg+off)+'" data-ink="'+esc(B.id)+'|'+(pg+off)+'">';
       (bk.pages[String(pg)]||[]).forEach(function(x){out+=typeof x==='string'?'<p class="pd-ver">'+esc(arFix(x))+'</p>':'<p class="pd-ver pd-bold'+(arFix(x.h).length>46?' pd-long':'')+'">'+esc(arFix(x.h))+'</p>'});
       out+='<footer class="bk-no">'+ar(pg+off)+'</footer></section>'}
     var nav=cnt>1?'<nav class="bk-nav" aria-label="تنقل بين الصفحات"><button type="button" data-bkgo="-1" aria-label="الصفحة السابقة"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 5 16 12 9 19"/></svg></button><span class="bk-pos" aria-live="polite">صفحة '+ar(1)+' من '+ar(cnt)+' · ص '+ar(B.from+off)+'</span><button type="button" data-bkgo="1" aria-label="الصفحة التالية"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 5 8 12 15 19"/></svg></button></nav>':'';
@@ -151,7 +151,7 @@ function openDay(d){calib();var p=PG()[active],s=load(),c=cur(s,active),n=N(acti
     var src='من كتاب «'+esc(BK.title||p.short)+'»'+(BK.author?' — '+esc(BK.author):'')+(Q.c?' — '+esc(Q.c):'')+'<br>صفحة '+ar(Q.p)+(BK.part&&Q.f?' من '+esc(Q.f):'')+' · ترقيم الملف الأصلي';
     var bu=(BK.urls&&Q.f&&BK.urls[Q.f])||BK.url;
     var link=bu?'<a class="pd-open pd-book" href="'+esc(bu)+'" target="_blank" rel="noopener">افتح الكتاب كاملًا</a>':'';
-    return '<article class="pd-v pd-quote pd-bind"><p>'+esc(Q.q)+'</p><b>'+src+'</b>'+link+'</article>'+(psalm?'<section class="pd-v pd-bible"><h4>آية للتأمل</h4>'+psalm+'</section>':'')}
+    return '<article class="pd-v pd-quote pd-bind" data-ink="q|'+esc(active)+'|'+d+'"><p>'+esc(Q.q)+'</p><b>'+src+'</b>'+link+'</article>'+(psalm?'<section class="pd-v pd-bible"><h4>آية للتأمل</h4>'+psalm+'</section>':'')}
   function paint(psalm){
     el.innerHTML='<button type="button" class="pg-x" data-pgback="1" aria-label="رجوع">‹ الدرب</button><button type="button" class="pg-x pg-set" data-pgset="1" aria-label="الإعدادات (الخط والتباعد)">⚙ الخط</button><button type="button" class="pg-x pg-hl" id="pgHl" hidden aria-label="تظليل النص المحدد">🖍 تظليل</button><div class="pd-c"><small>'+st[2]+' '+UD(p)+ar(d)+' من '+ar(n)+' · '+esc(st[0])+'</small><h2>'+esc(it[0])+'</h2>'+
       top(psalm)+
