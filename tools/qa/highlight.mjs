@@ -9,6 +9,8 @@ const b=await chromium.launch({executablePath:process.env.CHROME||'/opt/pw-brows
 const ALL=['bearer','church','classic','cross','crown','glory','holy','lamp','qalaya','royal','shroud'];
 const DES=(process.argv[2]&&!['dark','light'].includes(process.argv[2])?process.argv[2].split(','):ALL);
 const MODES=process.argv.includes('dark')?['dark']:process.argv.includes('light')?['light']:['dark','light'];
+/* ينتظر استقرار تمرير بطاقة اليوم بعد scrollIntoView (التمرير سلس؛ والمسافة تطول لو زاد ارتفاع الصفحة كشريط القلم) */
+const settleScroll=async p=>{await p.evaluate(()=>{window.__stv=null});await p.waitForFunction(()=>{const s=document.getElementById('progDay'),v=s?s.scrollTop:0,ok=window.__stv===v;window.__stv=v;return ok},null,{polling:120,timeout:8000}).catch(()=>{});await p.waitForTimeout(150)};
 let fail=0;const say=(ok,m)=>{if(!ok)fail++;console.log((ok?'ok   ':'FAIL ')+m)};
 for(const d of DES)for(const m of MODES)for(const w of [390,768]){
   if(w===768&&!['classic','shroud'].includes(d))continue;
@@ -27,13 +29,13 @@ for(const d of DES)for(const m of MODES)for(const w of [390,768]){
     if(bar)await p.evaluate(()=>document.querySelector('#v302Bar [data-a=save]').click());await p.waitForTimeout(400);return bar}
   /* السحب السريع (بلا ضغط مطوّل) ما زال يغيّر الصفحة */
   {const pa=await p.evaluate(()=>document.querySelector('.bk-pos').textContent);const q=await p.evaluate(()=>{const r=document.querySelector('.bk-page.on').getBoundingClientRect();return {x:r.left+80,y:r.top+90}});
-   await p.evaluate(()=>document.querySelector('.bk-page.on').scrollIntoView({block:'start'}));
+   await p.evaluate(()=>document.querySelector('.bk-page.on').scrollIntoView({block:'start'}));await settleScroll(p);
    const q2=await p.evaluate(()=>{const r=document.querySelector('.bk-page.on').getBoundingClientRect();return {x:r.left+80,y:Math.max(r.top,0)+90}});
    await T('touchStart',q2.x,q2.y);for(let i=1;i<=5;i++){await T('touchMove',q2.x+i*30,q2.y);await p.waitForTimeout(15)}await T('touchEnd',0,0);await p.waitForTimeout(300);
    const pb=await p.evaluate(()=>document.querySelector('.bk-pos').textContent);say(pa!==pb,`${d}/${m}/${w} السحب السريع يغيّر الصفحة (${pa.slice(0,12)} → ${pb.slice(0,12)})`);
    await open();}
   /* نافذة «الجملة اللي وقفتني»: ورقة سفلية ثابتة بنص مقروء، وتختفي تمامًا بعد الإغلاق (لا تبقى أسفل أي صفحة) */
-  {await p.evaluate(()=>document.querySelector('.bk-page.on').scrollIntoView({block:'start'}));await p.waitForTimeout(300);
+  {await p.evaluate(()=>document.querySelector('.bk-page.on p.pd-ver:not(.pd-bold)').scrollIntoView({block:'center'}));await settleScroll(p);
    const q=await p.evaluate(()=>{const e=document.querySelector('.bk-page.on p.pd-ver:not(.pd-bold)');const r=e.getBoundingClientRect();return {x:r.right-50,y:r.top+14}});
    await T('touchStart',q.x,q.y);await p.waitForTimeout(600);for(let i=1;i<=6;i++){await T('touchMove',q.x-i*20,q.y);await p.waitForTimeout(40)}await T('touchEnd',0,0);await p.waitForTimeout(400);
    await p.evaluate(()=>document.querySelector('#v302Bar [data-a=note]').click());await p.waitForTimeout(700);
@@ -52,7 +54,7 @@ for(const d of DES)for(const m of MODES)for(const w of [390,768]){
   const pos1=await p.evaluate(()=>document.querySelector('.bk-pos').textContent);
   const b2=await hl('.pd-r p');
   /* تظليل يمتد عبر عدة فقرات: سحب رأسي من فقرة إلى ما بعدها */
-  await p.evaluate(()=>{document.querySelector('.bk-page.on').scrollIntoView({block:'start'})});await p.waitForTimeout(300);
+  await p.evaluate(()=>{document.querySelector('.bk-page.on').scrollIntoView({block:'start'})});await settleScroll(p);
   const mp=await p.evaluate(()=>{const ps=[...document.querySelectorAll('.bk-page.on p.pd-ver:not(.pd-bold)')];const r=ps[0].getBoundingClientRect();const last=ps[Math.min(3,ps.length-1)].getBoundingClientRect();return {x:r.right-40,y:r.top+12,ex:r.left+120,ey:last.bottom-10,np:ps.length}});
   await T('touchStart',mp.x,mp.y);await p.waitForTimeout(600);const steps=12;for(let i=1;i<=steps;i++){await T('touchMove',mp.x+(mp.ex-mp.x)*i/steps,mp.y+(mp.ey-mp.y)*i/steps);await p.waitForTimeout(40)}await T('touchEnd',0,0);await p.waitForTimeout(500);
   const b3=await p.evaluate(()=>{const e=document.querySelector('#v302Bar');return !!e&&!e.hidden});
