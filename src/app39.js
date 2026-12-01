@@ -35,7 +35,7 @@ function load(){var v;try{v=JSON.parse(localStorage.getItem(K)||'null')}catch(e)
 function save(s){try{localStorage.setItem(K,JSON.stringify(s))}catch(e){}if(window.RF&&RF.act)RF.act.changed(F().dkey&&F().dkey(),'prog')}
 var MN=['المحطة الأولى','منتصف الرحلة','قرب القمة','القمة'];
 var MN2=['ربع الرحلة','منتصف الرحلة','ثلاثة أرباع الرحلة','ختام الرحلة'];
-function mileOf(id,d){var n=N(id),M=UW(PG()[id])?MN2:MN;for(var k=1;k<=4;k++)if(d===Math.ceil(n*k/4))return M[k-1];return ''}
+function mileOf(id,d){var n=N(id),pp=PG()[id],M=(pp&&pp.mile&&pp.mile.length===4)?pp.mile:(UW(pp)?MN2:MN);for(var k=1;k<=4;k++)if(d===Math.ceil(n*k/4))return M[k-1];return ''}
 function stIdx(p,d){return p.stageAt?p.stageAt[d-1]:Math.min(3,Math.floor((d-1)*4/p.days.length))} function stageOf(p,d){return p.stages[stIdx(p,d)]}
 function cur(s,id){var n=N(id);for(var i=1;i<=n;i++)if(!s[id].done[i])return i;return n+1}
 function doneCount(s,id){var n=0,m=N(id);for(var i=1;i<=m;i++)if(s[id].done[i])n++;return n}
