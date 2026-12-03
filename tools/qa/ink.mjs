@@ -62,6 +62,27 @@ for(const d of DES)for(const m of MODES)for(const w of [390,360,768]){
   /* مسح الصفحة */
   p.once('dialog',dd=>dd.accept());await p.click('.ink-bar [data-ink-act="clear"]');await p.waitForTimeout(300);
   say((await p.evaluate(k=>__ink.strokes(k).length,k.key))===0,`${tag} مسح الصفحة`);
+  if(w===390&&!process.env.FP){
+   /* وضع القلم = تعليق فقط: السحب يمين/شمال لا يقلّب الصفحة ولا الضغط المطوّل يظلّل؛ ومع إيقاف القلم يعمل التقليب كالمعتاد */
+   const ctx2=await b.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});const p2=await ctx2.newPage();const e2=[];p2.on('pageerror',e=>e2.push(e.message.slice(0,80)));
+   await p2.addInitScript(([d,m])=>{localStorage.setItem('rafeeq_v76_design',d);localStorage.setItem('khalwa_settings_v80',JSON.stringify({themeMode:m}));localStorage.setItem('rafeeq_onboarded','1')},[d,m]);
+   await p2.goto(BASE+'/index.html');await p2.waitForTimeout(1500);const cdp=await ctx2.newCDPSession(p2);
+   const T=(t,x,y)=>cdp.send('Input.dispatchTouchEvent',{type:t,touchPoints:t==='touchEnd'?[]:[{x,y,id:1}]});
+   const o2=async()=>{await p2.evaluate(()=>{try{__prog.close()}catch(e){};__prog.open('bk_dedication')});await p2.waitForTimeout(500);await p2.evaluate(()=>__prog.day(1));await p2.waitForTimeout(900);
+     await p2.evaluate(()=>document.querySelector('.bk-page.on').scrollIntoView({block:'start'}));await p2.evaluate(()=>{window.__stv=null});await p2.waitForFunction(()=>{const s=document.getElementById('progDay'),v=s?s.scrollTop:0,ok=window.__stv===v;window.__stv=v;return ok},null,{polling:120,timeout:8000}).catch(()=>{});await p2.waitForTimeout(150)};
+   const pos=()=>p2.evaluate(()=>document.querySelector('.bk-pos').textContent.slice(0,14));
+   const swipe=async()=>{const q=await p2.evaluate(()=>{const r=document.querySelector('.bk-page.on').getBoundingClientRect();return {x:r.left+80,y:Math.max(r.top,0)+90}});await T('touchStart',q.x,q.y);for(let i=1;i<=5;i++){await T('touchMove',q.x+i*30,q.y);await p2.waitForTimeout(15)}await T('touchEnd',0,0);await p2.waitForTimeout(350)};
+   await o2();const a0=await pos();await swipe();const a1=await pos();say(a0!==a1,`${tag} (القلم مُطفأ) السحب يقلّب الصفحة كالمعتاد (${a0} → ${a1})`);
+   await o2();await p2.evaluate(()=>document.querySelector('.pd-bk .ink-bar [data-ink-act="toggle"]').click());await p2.waitForTimeout(200);
+   const b0=await pos();await swipe();await swipe();const b1=await pos();say(b0===b1,`${tag} (وضع القلم) السحب يمين/شمال لا يقلّب الصفحة (${b0} → ${b1})`);
+   /* ضغط مطوّل بالقلم/اللمس لا يفتح شريط التظليل */
+   const q=await p2.evaluate(()=>{const e=document.querySelector('.bk-page.on p.pd-ver:not(.pd-bold)');e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return {x:r.right-50,y:r.top+14}});await p2.waitForTimeout(500);
+   const q2=await p2.evaluate(()=>{const e=document.querySelector('.bk-page.on p.pd-ver:not(.pd-bold)');const r=e.getBoundingClientRect();return {x:r.right-50,y:r.top+14}});
+   await T('touchStart',q2.x,q2.y);await p2.waitForTimeout(700);for(let i=1;i<=4;i++){await T('touchMove',q2.x,q2.y+i*6);await p2.waitForTimeout(40)}await T('touchEnd',0,0);await p2.waitForTimeout(400);
+   const hb=await p2.evaluate(()=>{const e=document.getElementById('v302Bar');return !!e&&!e.hidden});say(!hb,`${tag} (وضع القلم) الضغط المطوّل لا يفتح التظليل`);
+   say(!!(await p2.evaluate(()=>document.querySelector('#progDay.on'))),`${tag} (وضع القلم) بطاقة اليوم باقية بعد السحب`);
+   say(!e2.length,`${tag} أخطاء (إيماءات) ${e2.join('|')}`);await ctx2.close();
+  }
   say(!errs.length,`${tag} أخطاء ${errs.join('|')}`);await p.close();
 }
 await b.close();if(srv)srv.close();console.log(fail?`FAIL ${fail}`:'PASS');process.exit(fail?1:0);

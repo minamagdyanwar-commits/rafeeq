@@ -2,7 +2,7 @@
    • كل صفحة كتاب (.bk-page[data-ink="<كتاب>|<رقم الصفحة>"]) أو مقتطف (.pd-quote[data-ink="q|<رحلة>|<يوم>"]) يعلوها لوح رسم شفاف.
    • الإحداثيات: س بالألف من عرض الصفحة، ص بالمئة من ارتفاع السطر (فتتبع الكتابةُ السطورَ إذا تغيّر الخط).
    • التخزين: rafeeq_ink_v1 (ضمن مخزن الحالة والنسخ الاحتياطي تلقائيًا) + تفضيلات الأداة rafeeq_ink_ui_v1.
-   • القلم يكتب؛ الإصبع يحرّك الصفحة (تمرير يدوي) أثناء وضع القلم؛ الفأرة تكتب. أول لمسة قلم تشغّل الوضع تلقائيًا. */
+   • القلم يكتب؛ الإصبع يمرّر الصفحة رأسيًا فقط (تمرير يدوي) أثناء وضع القلم؛ الفأرة تكتب. وضع القلم يعطّل كل إيماءات الصفحة (تقليب بالسحب، تظليل بالضغط المطوّل). أول لمسة قلم تشغّل الوضع تلقائيًا. */
 (function () {
   'use strict';
   var KEY = 'rafeeq_ink_v1', UIK = 'rafeeq_ink_ui_v1', MAXB = 1500000, MAXS = 400;
@@ -148,6 +148,16 @@
     if (act === 'undo') { var a = strokes(h); if (a.length) { a.pop(); paint(h); save(); refreshBar(root); } return; }
     if (act === 'clear') { if (!strokes(h).length) return; if (window.confirm('تمسح كل الكتابة على هذه الصفحة؟')) { data.p[h.getAttribute('data-ink')] = []; delete data.p[h.getAttribute('data-ink')]; paint(h); save(); refreshBar(root); } }
   }, true);
+  /* وضع القلم = تعليق (annotation) فقط: لا سحب يمين/شمال يقلّب الصفحة، ولا ضغط مطوّل يظلّل، ولا أي إيماءة أخرى.
+     أحداث اللمس التي تبدأ على صفحة الكتاب أو لوحها تُوقَف في مرحلة الالتقاط قبل وصولها لأي مستمع آخر (تقليب صفحات الكتاب، سحب التنقل العام، تظليل الضغط المطوّل…).
+     الرسم نفسه يعتمد أحداث المؤشر (pointer) لا اللمس، فلا يتأثر. */
+  ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach(function (t) {
+    document.addEventListener(t, function (e) {
+      if (!ui.on) return;
+      var h = e.target && e.target.closest && e.target.closest('[data-ink]');
+      if (h) e.stopImmediatePropagation();
+    }, { capture: true, passive: true });
+  });
   /* أول لمسة قلم على صفحة كتاب تشغّل وضع القلم */
   document.addEventListener('pointerdown', function (e) {
     if (e.pointerType !== 'pen' || ui.on) return; var h = e.target && e.target.closest && e.target.closest('[data-ink]'); if (!h) return;
