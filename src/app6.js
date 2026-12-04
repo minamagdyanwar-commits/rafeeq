@@ -1220,10 +1220,21 @@
         var r = n.gmap[t + ":" + e];
         return null == r ? -1 : r + a - 1;
       }),
-      (n.xrefs = function (t, e, a) {
+      /* الشواهد (v2): "gid36[.n36],…" مرتبة بتصويت القرّاء؛ n = عدد آيات النطاق (١ إن غاب) */
+      (n.xrefsR = function (t, e, a) {
         if (!n.xr) return [];
         var r = n.xr[n.gidOf(t, e, a)];
-        return r ? r.split(",").map(Number) : [];
+        return r
+          ? r.split(",").map(function (x) {
+              var q = x.split(".");
+              return { g: parseInt(q[0], 36), n: q[1] ? parseInt(q[1], 36) : 1 };
+            })
+          : [];
+      }),
+      (n.xrefs = function (t, e, a) {
+        return n.xrefsR(t, e, a).map(function (x) {
+          return x.g;
+        });
       }));
     var v = ["", "و", "ف", "ب", "ل", "ك", "وب", "ول", "فب", "فل", "وك"];
     function f() {
@@ -1394,22 +1405,29 @@
             );
           if ((c = i.closest("[data-xr]")))
             !(function (e) {
-              var a = n.xrefs(o.b, o.c, e),
+              var a = n.xrefsR(o.b, o.c, e),
                 r = n.label(o.b, o.c, e),
                 i =
                   '<h3 class="u-h3">شواهد ' +
                   t.esc(r) +
-                  '</h3><p class="u-note">اضغط على أي شاهد لتظهر لك خيارات الانتقال إليه.</p><div class="xr-list" data-xrv="' +
+                  '</h3><p class="u-note">' +
+                  t.ard(a.length) +
+                  " شاهد، الأقوى إحالةً أولًا. اضغط على أي شاهد لتظهر لك خيارات الانتقال إليه.</p>" +
+                  '<div class="xr-list" data-xrv="' +
                   e +
                   '">';
-              (a.forEach(function (e) {
-                var a = n.fromGid(e),
-                  r = n.data[a.bi].c[a.ch - 1][a.v - 1] || "";
+              (a.forEach(function (x) {
+                var e = x.g,
+                  a = n.fromGid(e),
+                  cv = n.data[a.bi].c[a.ch - 1],
+                  m = Math.max(1, Math.min(x.n, cv.length - a.v + 1)),
+                  r = cv.slice(a.v - 1, a.v - 1 + m).join(" "),
+                  lb = n.label(a.bi, a.ch, a.v) + (m > 1 ? "–" + t.ard(a.v + m - 1) : "");
                 i +=
                   '<div class="xr-item"><button type="button" class="xr-row" data-xrsee="' +
                   e +
                   '" aria-expanded="false"><b>' +
-                  t.esc(n.label(a.bi, a.ch, a.v)) +
+                  t.esc(lb) +
                   "</b><span>" +
                   t.esc(r) +
                   '</span></button><div class="xr-act" hidden><button type="button" class="u-btn on" data-xrgo="' +
@@ -1417,7 +1435,7 @@
                   '">اذهب إلى الإصحاح</button></div></div>';
               }),
                 (i +=
-                  '</div><div class="u-note">المصدر: «كنز المعرفة الكتابية» (TSK)، وتتقدّم فيها الآيات المتبادلة الإحالة.</div><div class="row-gap"><button type="button" class="u-btn" data-sheetclose="1">إغلاق وأكمل القراءة</button></div>'),
+                  '</div><div class="u-note">المصدر: «الكتاب المقدس بالشواهد» في موقع الأنبا تكلا (بيانات openbible.info، ترخيص CC-BY)، مرتبة بحسب تصويت القرّاء على قوة الصلة بين الآيتين.</div><div class="row-gap"><button type="button" class="u-btn" data-sheetclose="1">إغلاق وأكمل القراءة</button></div>'),
                 t.sheet(i, "xr"));
             })(+c.dataset.xr);
           else {
