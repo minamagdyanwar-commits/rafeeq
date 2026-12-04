@@ -1,4 +1,4 @@
-/* السنكسار: يعرض سنكسار اليوم القبطي من synData (نص مُستخرج بالـOCR من كتاب السنكسار). */
+/* السنكسار: يعرض سنكسار اليوم القبطي من synData (v2: نصوص موقع الأنبا تكلا، تُبنى بـ tools/syn-build.mjs). */
 (function(){
   var AR='٠١٢٣٤٥٦٧٨٩';
   function ard(n){return RF.ar(n)}
@@ -65,8 +65,14 @@
       var x=D.m[st.m].d[st.d-1]||{h:[],p:[]};
       var c=coptic(new Date()),isT=c.m-1===st.m&&c.d===st.d;
       h+='<div class="syn-nav"><button type="button" data-sy="prev" aria-label="اليوم السابق">‹</button><div class="syn-ttl"><b>'+ard(st.d)+' '+CM[st.m]+'</b><small>'+(isT?'اليوم · ':'')+'السنكسار</small></div><button type="button" data-sy="next" aria-label="اليوم التالي">›</button></div>';
+      if(x.h&&x.h.length&&x.n&&x.n.length===x.h.length){
+        /* بيانات v2: لكل تذكار عنوانه ونصه (n = عدد فقرات كل تذكار داخل p) */
+        if(x.h.length>1)h+='<div class="syn-card"><h3>تذكارات اليوم ('+ard(x.h.length)+')</h3><ul>'+x.h.map(function(t){return '<li>'+esc(t)+'</li>'}).join('')+'</ul></div>';
+        var k=0;x.h.forEach(function(t,ti){var ps=(x.p||[]).slice(k,k+x.n[ti]);k+=x.n[ti];h+='<div class="syn-card"><h3>'+esc(t)+'</h3>'+ps.map(function(p){return '<p>'+esc(p)+'</p>'}).join('')+'</div>'});
+      }else{
       if(x.h&&x.h.length)h+='<div class="syn-card"><h3>تذكارات اليوم</h3><ul>'+x.h.map(function(t){return '<li>'+esc(t)+'</li>'}).join('')+'</ul></div>';
       h+='<div class="syn-card">'+(x.p&&x.p.length?x.p.map(function(p){return '<p>'+esc(p)+'</p>'}).join(''):'<p>لا يوجد نص لهذا اليوم.</p>')+'</div>';
+      }
     }
     h+='<p class="syn-note">'+esc((D.src&&D.src.title||'')+' — '+(D.src&&D.src.pub||''))+'<br>'+esc(D.src&&D.src.note||'')+'</p>';
     box.innerHTML=h;wire(box);
@@ -93,7 +99,7 @@
   }
   window.__synInit=function(){if(!load()){render();return}if(!st._init){today();st._init=1}render()};
 
-  var KW=/^(?:[\d\u0660-\u0669]+\s*[-\u2013]\s*)?(استشهاد|استشهان|نياحة|نياحه|تذكار|نقل|ظهور|عيد|تكريس|تدشين|رئاسة|شفاء|معجزة|بشارة|ميلاد|اجتماع|مجمع|إصعاد|اصعاد|قيامة|وفاة|رقاد|تجلي|ثاني|ثالث|رابع|دخول|ختان|عماد|دفن|اكتشاف|استعلان|إعلان|اعلان|ذكرى|تقديم|صوم)/;
+  var KW=/^(?:[\d\u0660-\u0669]+\s*[-\u2013]\s*)?(استشهاد|استشهان|نياحة|نياحه|تذكار|نقل|ظهور|عيد|تكريس|تدشين|رئاسة|شفاء|معجزة|بشارة|ميلاد|اجتماع|مجمع|إصعاد|اصعاد|قيامة|وفاة|رقاد|تجلي|ثاني|ثالث|رابع|دخول|ختان|عماد|دفن|اكتشاف|استعلان|إعلان|اعلان|ذكرى|تقديم|صوم|النيروز|التذكار|اليوم|انعقاد|عقد|بدء|غدا|فتح)/;
   function cleanHead(t){
     t=String(t).replace(/[\u00a0\u200f\u200e]/g,' ').replace(/\s+/g,' ').trim();
     t=t.replace(/[\s\d\u0660-\u0669٠]+$/,'').replace(/[\s\u064d\u064c!|\u0345]+$/,'').trim();

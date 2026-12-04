@@ -80,6 +80,22 @@ for(const d of DES)for(const m of MODES)for(const w of [390,360,768]){
    const q2=await p2.evaluate(()=>{const e=document.querySelector('.bk-page.on p.pd-ver:not(.pd-bold)');const r=e.getBoundingClientRect();return {x:r.right-50,y:r.top+14}});
    await T('touchStart',q2.x,q2.y);await p2.waitForTimeout(700);for(let i=1;i<=4;i++){await T('touchMove',q2.x,q2.y+i*6);await p2.waitForTimeout(40)}await T('touchEnd',0,0);await p2.waitForTimeout(400);
    const hb=await p2.evaluate(()=>{const e=document.getElementById('v302Bar');return !!e&&!e.hidden});say(!hb,`${tag} (وضع القلم) الضغط المطوّل لا يفتح التظليل`);
+   /* لا تحديد أصلي ولا زر «تظليل» حتى لو ضغط القلم مدة طويلة (سيناريو التحديد الأصلي للنص) */
+   const nat=await p2.evaluate(async()=>{const e=document.querySelector('.bk-page.on p.pd-ver:not(.pd-bold)');const us=getComputedStyle(e).userSelect||getComputedStyle(e).webkitUserSelect;
+     const ev=['contextmenu','selectstart','dragstart'].map(n=>{const x=new Event(n,{bubbles:true,cancelable:true});e.dispatchEvent(x);return x.defaultPrevented});
+     const r=document.createRange();r.selectNodeContents(e);const sl=getSelection();sl.removeAllRanges();sl.addRange(r);await new Promise(r=>setTimeout(r,500));
+     const hl=document.getElementById('pgHl');return {us,ev,collapsed:sl.isCollapsed||sl.rangeCount===0,hl:!!hl&&!hl.hidden}});
+   say(nat.us==='none',`${tag} (وضع القلم) user-select:none على نص الصفحة (${nat.us})`);say(nat.ev.every(Boolean),`${tag} (وضع القلم) contextmenu/selectstart/dragstart ممنوعة (${nat.ev})`);
+   say(nat.collapsed&&!nat.hl,`${tag} (وضع القلم) أي تحديد يُمسح فورًا ولا يظهر زر «تظليل» (collapsed=${nat.collapsed} hl=${nat.hl})`);
+   /* ضغط مطوّل بالقلم (pointer pen) في مكان ثابت لا يظلّل ويُسجَّل نقطة فقط */
+   await p2.evaluate(()=>{const cv=document.querySelector('.bk-page.on canvas.ink-cv'),r=cv.getBoundingClientRect(),k=(t,pr)=>cv.dispatchEvent(new PointerEvent(t,{pointerId:11,pointerType:'pen',isPrimary:true,pressure:pr,clientX:r.left+r.width*.5,clientY:r.top+60,bubbles:true,cancelable:true,button:0,buttons:t==='pointerup'?0:1}));k('pointerdown',.5);window.__held=k});await p2.waitForTimeout(900);
+   await p2.evaluate(()=>window.__held('pointerup',0));await p2.waitForTimeout(500);
+   const held=await p2.evaluate(()=>{const hl=document.getElementById('pgHl'),b=document.getElementById('v302Bar');return {hl:!!hl&&!hl.hidden,bar:!!b&&!b.hidden,sel:getSelection().isCollapsed||getSelection().rangeCount===0}});
+   say(!held.hl&&!held.bar&&held.sel,`${tag} (وضع القلم) ضغط القلم مدة طويلة لا يظلّل ولا يحدّد (${JSON.stringify(held)})`);
+   /* ومع إيقاف القلم يعود التحديد/زر التظليل للعمل (لا نكسر الميزة الأصلية) */
+   await p2.evaluate(()=>document.querySelector('.pd-bk .ink-bar [data-ink-act="toggle"]').click());await p2.waitForTimeout(200);
+   const off=await p2.evaluate(async()=>{const e=document.querySelector('.bk-page.on p.pd-ver:not(.pd-bold)');const r=document.createRange();r.selectNodeContents(e);const sl=getSelection();sl.removeAllRanges();sl.addRange(r);await new Promise(r=>setTimeout(r,500));const hl=document.getElementById('pgHl');const us=getComputedStyle(e).userSelect||getComputedStyle(e).webkitUserSelect;return {hl:!!hl&&!hl.hidden,us}});
+   say(off.hl,`${tag} (القلم مُطفأ) التحديد وزر «تظليل» يعملان كالمعتاد (hl=${off.hl} us=${off.us})`);
    say(!!(await p2.evaluate(()=>document.querySelector('#progDay.on'))),`${tag} (وضع القلم) بطاقة اليوم باقية بعد السحب`);
    say(!e2.length,`${tag} أخطاء (إيماءات) ${e2.join('|')}`);await ctx2.close();
   }

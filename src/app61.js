@@ -148,16 +148,28 @@
     if (act === 'undo') { var a = strokes(h); if (a.length) { a.pop(); paint(h); save(); refreshBar(root); } return; }
     if (act === 'clear') { if (!strokes(h).length) return; if (window.confirm('تمسح كل الكتابة على هذه الصفحة؟')) { data.p[h.getAttribute('data-ink')] = []; delete data.p[h.getAttribute('data-ink')]; paint(h); save(); refreshBar(root); } }
   }, true);
-  /* وضع القلم = تعليق (annotation) فقط: لا سحب يمين/شمال يقلّب الصفحة، ولا ضغط مطوّل يظلّل، ولا أي إيماءة أخرى.
-     أحداث اللمس التي تبدأ على صفحة الكتاب أو لوحها تُوقَف في مرحلة الالتقاط قبل وصولها لأي مستمع آخر (تقليب صفحات الكتاب، سحب التنقل العام، تظليل الضغط المطوّل…).
-     الرسم نفسه يعتمد أحداث المؤشر (pointer) لا اللمس، فلا يتأثر. */
+  /* وضع القلم = تعليق (annotation) فقط — لا إيماءات ولا تحديد ولا تظليل:
+     • أحداث اللمس على سطح الكتاب تُوقَف في مرحلة الالتقاط قبل أي مستمع (تقليب بالسحب، ضغط مطوّل يظلّل، سحب التنقل العام).
+     • التحديد الأصلي للنص (ضغط القلم مدة طويلة) ممنوع: selectstart/contextmenu/dragstart + user-select:none + مسح أي تحديد يظهر فورًا،
+       فلا يظهر زر «🖍 تظليل» ولا قائمة النسخ. الرسم يعتمد أحداث المؤشر (pointer) فلا يتأثر. */
+  function surface(t) {
+    var el = t && (t.nodeType === 1 ? t : t.parentElement);
+    return !!(el && el.closest && el.closest('.pd-bk,.pd-quote.pd-bind') && !el.closest('button,a,.ink-bar,.bk-nav'));
+  }
   ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach(function (t) {
-    document.addEventListener(t, function (e) {
-      if (!ui.on) return;
-      var h = e.target && e.target.closest && e.target.closest('[data-ink]');
-      if (h) e.stopImmediatePropagation();
-    }, { capture: true, passive: true });
+    document.addEventListener(t, function (e) { if (ui.on && surface(e.target)) e.stopImmediatePropagation(); }, { capture: true, passive: true });
   });
+  ['selectstart', 'contextmenu', 'dragstart'].forEach(function (t) {
+    document.addEventListener(t, function (e) { if (ui.on && surface(e.target)) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  });
+  function dropSel() {
+    if (!ui.on) return;
+    try {
+      var sl = getSelection();
+      if (sl && sl.rangeCount && !sl.isCollapsed && surface(sl.anchorNode)) { sl.removeAllRanges(); var hl = document.getElementById('pgHl'); if (hl) hl.hidden = true; }
+    } catch (e) {}
+  }
+  document.addEventListener('selectionchange', dropSel);
   /* أول لمسة قلم على صفحة كتاب تشغّل وضع القلم */
   document.addEventListener('pointerdown', function (e) {
     if (e.pointerType !== 'pen' || ui.on) return; var h = e.target && e.target.closest && e.target.closest('[data-ink]'); if (!h) return;
