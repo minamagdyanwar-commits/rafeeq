@@ -16,3 +16,8 @@ html.ink-on [data-ink] > .ink-cv { pointer-events: auto; touch-action: none; cur
 /* وضع القلم: لا تحديد نص ولا قائمة لمس مطوّل على سطح الكتاب */
 html.ink-on .pd-bk, html.ink-on .pd-quote.pd-bind { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 html.ink-on .pd-bk .ink-bar, html.ink-on .pd-bk .bk-nav { -webkit-user-select: none; user-select: none; }
+
+/* «متابعتي اليوم»: دائرة التعليم هدف لمس ٤٤px (بند الخطة: الدائرة تعلّم والاسم يفتح) */
+.ck[data-hk="bplan"] { position: relative; }
+.ck[data-hk="bplan"] .bx { position: relative; }
+.ck[data-hk="bplan"] .bx::after { content: ""; position: absolute; inset: -11px; }

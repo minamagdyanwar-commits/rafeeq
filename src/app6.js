@@ -3942,7 +3942,10 @@
           var r = e.target.closest("[data-hopen]");
           if (r) {
             var i = r.dataset.hopen;
-            window.__rafeeq.act("med" === i ? "meditation" : "gd" === i ? "guided" : i);
+            /* ids البنود في «متابعتي اليوم» ≠ أسماء الإجراءات: bplan→plan، prog→فتح الرحلة الحالية */
+            "prog" === i
+              ? window.__prog && window.__prog.openCurrent && window.__prog.openCurrent()
+              : window.__rafeeq.act("med" === i ? "meditation" : "gd" === i ? "guided" : "bplan" === i ? "plan" : i);
           } else {
             var s = e.target.closest("[data-hk]");
             if (s) {
@@ -3951,6 +3954,20 @@
               if (0 === o.indexOf("h:")) {
                 var l = o.slice(2);
                 t.setHour(c, l, !t.hourDone(c, l));
+              } else if ("bplan" === o) {
+                /* خطة القراءة: الدائرة (أو لوحة المفاتيح) تعلّم اليوم، والضغط على اسم الخطة يفتحها.
+                   التعليم يمرّ عبر bpSetDay (يعلّم إصحاحات اليوم ويحدّث الخطة) لا عبر مفتاح يوم عشوائي */
+                if (!(e.target.closest(".bx") || 0 === e.detail)) {
+                  window.__rafeeq.act("plan");
+                  return;
+                }
+                t.bpSetDay(c, !t.bpDone(c), function () {
+                  (t.refreshHome(), b() && u());
+                });
+                return;
+              } else if ("prog" === o) {
+                window.__prog && window.__prog.openCurrent && window.__prog.openCurrent();
+                return;
               } else
                 t.setDay(c, function (t) {
                   t[o] ? delete t[o] : (t[o] = 1);
@@ -7600,6 +7617,11 @@
           if (i) {
             var c = i.dataset.chk;
             if ("prog" === c) return void (window.__prog && window.__prog.openCurrent && window.__prog.openCurrent());
+            /* خطة القراءة: التعليم عبر bpSetDay (يعلّم إصحاحات اليوم ويحدّث الخطة)، لا بمفتاح «bplan» العشوائي الذي لا تقرأه الخطة */
+            if ("bplan" === c)
+              return void e.bpSetDay(o, !e.bpDone(o), function () {
+                (e.updatePrayBar && e.updatePrayBar(), ot());
+              });
             return (
               0 === c.indexOf("h:")
                 ? e.setHour(o, c.slice(2), !e.hourDone(o, c.slice(2)))
@@ -7615,7 +7637,7 @@
             if ("prog" === l) return void (window.__prog && window.__prog.openCurrent && window.__prog.openCurrent());
             0 === l.indexOf("hour:")
               ? window.__rafeeq.act("hour", { dataset: { key: l.slice(5) } })
-              : window.__rafeeq.act(l, null);
+              : window.__rafeeq.act("bplan" === l ? "plan" : l, null);
           }
         }
       }
