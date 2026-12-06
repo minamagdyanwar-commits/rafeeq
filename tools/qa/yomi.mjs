@@ -19,7 +19,7 @@ for(const d of DES)for(const m of MODES)for(const w of [390,360,768])for(const k
   await p.evaluate(async k=>{const F=__F;await F.bible.load();const pr=F.prefs();if(k==='plan')pr.plan={scope:'gospels',days:30,start:F.dkey(F.addDays(F.parseKey(F.dkey()),-2)),name:'اختبار'};else pr.mplan={tr:{ot:{n:1,pos:0},nt:{n:1,pos:0}},start:F.dkey(),log:{}};F.savePrefs(pr)},kind);
   await p.reload();await p.waitForTimeout(1700);
   /* القائمة المرئية: «متابعتي اليوم» (hm) في تصاميم الرئيسية الحديثة، أو صفوف الورقة في تصاميم الورقة */
-  const hasHm=await p.evaluate(()=>!!document.querySelector('.hm-prog .hm-ck[data-chk="bplan"]'));
+  const hasHm=await p.evaluate(()=>[...document.querySelectorAll('.hm-prog .hm-ck[data-chk="bplan"]')].some(e=>e.offsetParent));
   if(hasHm){
     const done=()=>p.evaluate(()=>__F.bpDone(__F.dkey()));
     const ck=p.locator('.hm-prog .hm-ck[data-chk="bplan"]:visible').first();await ck.scrollIntoViewIfNeeded();
