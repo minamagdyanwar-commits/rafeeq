@@ -1,0 +1,2 @@
+المصدر: https://github.com/Vidaaieg/watch-video (نُسخت كما هي، راجعتُ scripts/watch.py: لا shell ولا اتصال خارجي إلا عبر yt-dlp).
+المتطلبات: python 3.9+ و yt-dlp و ffmpeg، وfaster-whisper اختياري. ملاحظة: يوتيوب محجوب على شبكة جلسة السحابة ما لم تُفتح في إعدادات البيئة.
