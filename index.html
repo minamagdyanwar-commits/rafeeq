@@ -982,7 +982,7 @@ var k=rk(new Date());p.entry={auto:false,date:k};localStorage.setItem('rafeeq_pr
 <script src="data-bgData.8b050226a6.js"></script><script>(function(){var s=document.createElement('script');s.id="bgData";s.type='text/plain';s.textContent=__RF_DATA["bgData"];delete __RF_DATA["bgData"];var c=document.currentScript;c.parentNode.insertBefore(s,c)})()</script>
 <script src="app6.3932905d46.js"></script>
 <style id="v61ver">#rfVer{display:block;margin:22px 0 10px;padding-top:12px;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent);text-align:center;font-weight:200;font-size:11.5px;letter-spacing:.04em;opacity:.62;direction:rtl;font-family:inherit}#rfVer b{font-weight:300;direction:ltr;unicode-bidi:isolate}</style>
-<script id="v61ver-js">(function(){var V='v6.51.0';window.__RF_VER=V;function put(){var p=document.getElementById('settingsPanel');if(!p)return;var e=document.getElementById('rfVer');if(!e){e=document.createElement('div');e.id='rfVer';e.innerHTML='الإصدار <b>'+V+'</b>';}if(p.lastElementChild!==e)p.appendChild(e);}
+<script id="v61ver-js">(function(){var V='v6.52.0';window.__RF_VER=V;function put(){var p=document.getElementById('settingsPanel');if(!p)return;var e=document.getElementById('rfVer');if(!e){e=document.createElement('div');e.id='rfVer';e.innerHTML='الإصدار <b>'+V+'</b>';}if(p.lastElementChild!==e)p.appendChild(e);}
 function init(){put();var p=document.getElementById('settingsPanel');if(p&&window.MutationObserver){var busy=false;new MutationObserver(function(){if(busy)return;busy=true;put();busy=false}).observe(p,{childList:true});}}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();window.addEventListener('load',put);})();</script>
 <link rel="stylesheet" href="app7.dff7520e62.css"><script src="app8.7fd92ebc24.js"></script><link rel="stylesheet" href="app9.99cbd5490a.css"><script src="app10.5e406585a9.js"></script>
@@ -1384,6 +1384,16 @@ html[data-design="2"] #page-fat .fat-chips button.on{background:var(--tc-d9ae4e,
     [12,13,'عيد التجلي','major'],
     [12,16,'نياحة السيدة العذراء','major']
   ];
+  /* ----- تاريخ ميلادي لتاريخ قبطي في سنة ميلادية ----- */
+  var _cd={};
+  function cDate(y,cm,cd){ var k=y+':'+cm+':'+cd; if(_cd[k]) return _cd[k]; var t=D(y,0,1); for(var i=0;i<370;i++){ var dt=addDays(t,i); if(dt.getFullYear()!==y) break; var c=coptic(dt); if(c.m===cm&&c.d===cd) return (_cd[k]=dt); } return null; }
+  /* البرامون: للميلاد (٢٩ كيهك) والغطاس (١١ طوبة) فقط (st-takla.org «طقس البرامون»).
+     إن وقع العيد يوم أحد فالبرامون يوما السبت والجمعة، وإن وقع يوم اثنين فالأحد والسبت والجمعة، وغير ذلك اليوم السابق فقط. */
+  function pmOf(y,id){
+    var f=id==='nat'?cDate(y,4,29):cDate(y,5,11); if(!f) return null;
+    var w=f.getDay(), n=w===0?2:w===1?3:1;
+    return {id:id,name:id==='nat'?'برامون الميلاد':'برامون الغطاس',feast:f,from:addDays(f,-n),to:addDays(f,-1),days:n};
+  }
   function dayInfo(dt){
     var y=dt.getFullYear(), c=coptic(dt), n=dnum(dt), out={date:dt,c:c,wd:dt.getDay(),fasts:[],feasts:[],seasons:[]};
     [y-1,y,y+1].forEach(function(yy){ if(yy<1900||yy>2099) return;
@@ -1401,7 +1411,7 @@ html[data-design="2"] #page-fat .fat-chips button.on{background:var(--tc-d9ae4e,
     var inPasc=rel>=0&&rel<=49;
     out.weekly=(dt.getDay()===3||dt.getDay()===5)&&!inPasc;
     /* برامون الميلاد والغطاس */
-    if(c.m===4&&c.d===28||c.m===5&&c.d===10) out.paramoun=true;
+    ['nat','epi'].forEach(function(id){ var p=pmOf(y,id); if(p&&dnum(p.from)<=n&&n<=dnum(p.to)){ out.paramoun=true; out.pmName=p.name; out.pmDay=n-dnum(p.from)+1; out.pmLen=p.days; } });
     out.fast=out.seasons.some(function(s){return s.kind==='fast'})||out.weekly||!!out.paramoun;
     out.holy=out.feasts.some(function(f){return f.t==='holy'});
     return out;
@@ -1417,10 +1427,20 @@ html[data-design="2"] #page-fat .fat-chips button.on{background:var(--tc-d9ae4e,
     if(!main&&i.weekly) parts.push('يوم صوم (الأربعاء والجمعة)');
     return {text:parts.join(' · '),info:i,main:main};
   }
-  window.__copCal={coptic:coptic,easter:easter,seasons:seasons,baseSeasons:baseSeasons,setFastOverride:function(y,id,t){ var v=getOv(); v[y]=v[y]||{}; if(t) v[y][id]=t; else delete v[y][id]; if(!Object.keys(v[y]).length) delete v[y]; setOv(v); },dayInfo:dayInfo,label:label,CM:CM,GM:GM,ard:ard,fixed:FIXED};
+  /* ----- جدول السنين: الأصوام والبرامون والأعياد لكل سنة ميلادية ----- */
+  function yearRow(y){
+    var S=seasons(y), by={}; S.forEach(function(s){ by[s.id]=s; });
+    var E=easter(y), mf={}; movFeasts(y).forEach(function(f){ mf[f.n]=f.d; });
+    var apEnd=by.apostles?addDays(by.apostles.to,1):null;
+    return { y:y, cy:coptic(D(y,8,12)).y,
+      jonah:by.jonah, lent:by.lent, apostles:by.apostles, virgin:by.virgin, adv:by.advA,
+      nineveh:mf['عيد نينوى'], palm:mf['أحد الشعانين'], easter:E, ascension:mf['عيد الصعود'], pentecost:mf['عيد العنصرة (حلول الروح القدس)'], apostlesFeast:apEnd,
+      pmNat:pmOf(y,'nat'), nat:cDate(y,4,29), pmEpi:pmOf(y,'epi'), epi:cDate(y,5,11) };
+  }
+  window.__copCal={coptic:coptic,easter:easter,seasons:seasons,baseSeasons:baseSeasons,setFastOverride:function(y,id,t){ var v=getOv(); v[y]=v[y]||{}; if(t) v[y][id]=t; else delete v[y][id]; if(!Object.keys(v[y]).length) delete v[y]; setOv(v); },dayInfo:dayInfo,label:label,CM:CM,GM:GM,ard:ard,fixed:FIXED,paramoun:pmOf,yearRow:yearRow,cDate:cDate};
 
   /* ============ الواجهة ============ */
-  var st={y:0,m:0,sel:null,tab:'u',yy:0}, wired=false, UF='all';
+  var st={y:0,m:0,sel:null,tab:'u',yy:0,ty:0,tg:'f'}, wired=false, UF='all', TN=20;
   function today(){ var t=new Date(); return D(t.getFullYear(),t.getMonth(),t.getDate()); }
   function khalwaTheme(dt){ try{ var K=window.__khalwaYear, e=K&&K.entry&&K.entry(dt); return e&&e.th||''; }catch(e){ return ''; } }
   function fmt(dt){ var c=coptic(dt); return DAYS[dt.getDay()]+' '+ard(dt.getDate())+' '+GM[dt.getMonth()]+' '+ard(dt.getFullYear())+' — '+ard(c.d)+' '+CM[c.m-1]+' '+ard(c.y); }
@@ -1434,7 +1454,7 @@ html[data-design="2"] #page-fat .fat-chips button.on{background:var(--tc-d9ae4e,
     if(i.feasts.length) h+=i.feasts.map(function(f){return '<div class="tag feast">✠ '+esc(f.n)+'</div>'}).join('');
     i.seasons.forEach(function(s){ h+='<div class="tag '+(s.kind==='fast'||s.kind==='holy'?'fast':'joy')+'">'+esc(s.name)+' — اليوم '+ard(s.day)+' من '+ard(s.len)+(s.note?'<small>'+esc(s.note)+'</small>':'')+'</div>'; });
     if(i.sun) h+='<div class="tag">'+esc(i.sun)+'</div>';
-    if(i.paramoun) h+='<div class="tag fast">برامون — صوم انقطاعي</div>';
+    if(i.paramoun) h+='<div class="tag fast">'+esc(i.pmName)+(i.pmLen>1?' — اليوم '+ard(i.pmDay)+' من '+ard(i.pmLen):'')+' — '+(dt.getDay()===0||dt.getDay()===6?'صوم بدون انقطاع (لا يؤكل فيه سمك)':'صوم انقطاعي')+'</div>';
     if(i.weekly&&!i.seasons.some(function(s){return s.kind==='fast'})) h+='<div class="tag fast">يوم صوم أسبوعي (الأربعاء/الجمعة)</div>';
     if(!i.feasts.length&&!i.seasons.length&&!i.sun&&!i.weekly&&!i.paramoun) h+='<div class="tag">يوم عادي من أيام السنة القبطية</div>';
     if(th) h+='<div class="cal-kh"><small>موضوع الخلوة لهذا التاريخ</small><b>'+esc(th)+'</b></div>';
@@ -1470,6 +1490,44 @@ html[data-design="2"] #page-fat .fat-chips button.on{background:var(--tc-d9ae4e,
     h+='<h4 class="cal-h4">جدول الأعياد — '+ard(y)+' م</h4><div class="cal-tbl" role="table"><div class="cal-tr hd" role="row"><span>العيد</span><span>ميلادي</span><span>قبطي</span></div>'+F.map(function(f){
       return '<button type="button" class="cal-tr" role="row" data-cgo="'+f.d.getFullYear()+'-'+f.d.getMonth()+'-'+f.d.getDate()+'"><span><b>'+esc(f.n)+'</b></span><span>'+DAYS[f.d.getDay()]+' '+ard(f.d.getDate())+' '+GM[f.d.getMonth()]+'</span><span>'+ard(f.c.d)+' '+CM[f.c.m-1]+' '+ard(f.c.y)+'</span></button>'; }).join('')+'</div>';
     h+='<p class="cal-note">المواسم المتحركة تُحسب من موعد عيد القيامة بالحساب الإسكندري (القيامة القبطية). الأعياد الثابتة تُحدَّد بالتاريخ القبطي فتنتقل يومًا في سنوات معيّنة بين التقويمين. المراجع: st-takla.org · anba-abraam.com — يُرجى مطابقة التواريخ المهمّة مع بيان الكنيسة كل عام.</p>';
+    return h;
+  }
+
+  /* ----- جدول السنين (سنوات في الصف، الأصوام/البرامون/الأعياد في الأعمدة) ----- */
+  function dRng(a,b,withYear){ var t=ard(a.getDate())+' '+GM[a.getMonth()]; if(!b||same(a,b)) return t+(withYear?' '+ard(a.getFullYear()):''); return t+' – '+ard(b.getDate())+' '+GM[b.getMonth()]+((withYear||a.getFullYear()!==b.getFullYear())?' '+ard(b.getFullYear()):''); }
+  function goAttr(dt){ return dt.getFullYear()+'-'+dt.getMonth()+'-'+dt.getDate(); }
+  function tdFast(s){
+    if(!s) return '<td class="na">—</td>';
+    var n=dnum(s.to)-dnum(s.from)+1;
+    return '<td><button type="button" class="yc" data-cgo="'+goAttr(s.from)+'"><b>'+dRng(s.from,s.to)+'</b><small>'+DAYS[s.from.getDay()]+' · '+ard(n)+(n>10?' يومًا':' أيام')+(s.custom?' ✎ معدَّل':'')+'</small></button></td>';
+  }
+  function tdPm(p){
+    if(!p) return '<td class="na">—</td>';
+    return '<td><button type="button" class="yc" data-cgo="'+goAttr(p.from)+'"><b>'+dRng(p.from,p.days>1?p.to:null)+'</b><small>'+(p.days>1?ard(p.days)+' أيام · ':'يوم · ')+DAYS[p.from.getDay()]+(p.days>1?' → '+DAYS[p.to.getDay()]:'')+'</small></button></td>';
+  }
+  function tdDay(d,extra){
+    if(!d) return '<td class="na">—</td>';
+    var c=coptic(d);
+    return '<td><button type="button" class="yc" data-cgo="'+goAttr(d)+'" title="'+esc(ard(c.d)+' '+CM[c.m-1])+'"><b>'+ard(d.getDate())+' '+GM[d.getMonth()]+'</b><small>'+DAYS[d.getDay()]+' · '+ard(c.d)+' '+CM[c.m-1]+'</small></button></td>';
+  }
+  var TG={
+    f:{t:'الأصوام',cols:[['صوم نينوى (٣ أيام)','jonah',tdFast],['الصوم الكبير (٥٥ يومًا)','lent',tdFast],['صوم الرسل','apostles',tdFast],['صوم العذراء (١٥ يومًا)','virgin',tdFast],['صوم الميلاد (٤٣ يومًا) — يبدأ هذه السنة','adv',tdFast]]},
+    b:{t:'البرامون والأعياد',cols:[['برامون الميلاد','pmNat',tdPm],['عيد الميلاد','nat',tdDay],['برامون الغطاس','pmEpi',tdPm],['عيد الغطاس','epi',tdDay],['عيد نينوى','nineveh',tdDay],['أحد الشعانين','palm',tdDay],['عيد القيامة','easter',tdDay],['عيد الصعود','ascension',tdDay],['عيد العنصرة','pentecost',tdDay],['عيد الرسل (٥ أبيب)','apostlesFeast',tdDay]]}
+  };
+  function tableView(){
+    if(!st.ty) st.ty=Math.max(1900,Math.min(2099-TN+1,today().getFullYear()));
+    var y0=st.ty, y1=Math.min(2099,y0+TN-1), g=TG[st.tg]||TG.f, h='', cur=today().getFullYear();
+    h+='<div class="cal-nav"><button type="button" data-ty="-'+TN+'" aria-label="السنوات السابقة"><i class=chv>›</i></button><div class="cal-ttl"><b>جدول '+g.t+' — '+ard(y0)+' إلى '+ard(y1)+'</b><small>السنوات على اليمين · اضغط أي تاريخ لفتحه في الشهر</small></div><button type="button" data-ty="'+TN+'" aria-label="السنوات التالية"><i class=chv style="transform:scaleX(-1)">›</i></button></div>';
+    var opts=''; for(var yy=1900;yy<=2099-TN+1;yy+=1) opts+='<option value="'+yy+'"'+(yy===y0?' selected':'')+'>'+ard(yy)+' م</option>';
+    h+='<div class="cu-chips" role="group" aria-label="نوع الجدول">'+Object.keys(TG).map(function(k){ return '<button type="button" class="'+(st.tg===k?'on':'')+'" aria-pressed="'+(st.tg===k)+'" data-tg="'+k+'">'+TG[k].t+'</button>'; }).join('')+'</div>';
+    h+='<label class="cal-sel">ابدأ من سنة <select id="calTblSel" aria-label="السنة الأولى في الجدول">'+opts+'</select></label>';
+    h+='<div class="cal-yscroll" role="region" tabindex="0" aria-label="جدول '+esc(g.t)+' على مدار السنين"><table class="cal-yt"><caption class="sr-only">جدول '+esc(g.t)+'</caption><thead><tr><th scope="col" class="yr">السنة</th>'+g.cols.map(function(c){ return '<th scope="col">'+esc(c[0])+'</th>'; }).join('')+'</tr></thead><tbody>';
+    for(var y=y0;y<=y1;y++){ var r=yearRow(y);
+      h+='<tr'+(y===cur?' class="now"':'')+'><th scope="row" class="yr"><b>'+ard(y)+'</b><small>'+ard(r.cy-1)+'/'+ard(r.cy)+' ش</small></th>'+g.cols.map(function(c){ return c[2](r[c[1]]); }).join('')+'</tr>'; }
+    h+='</tbody></table></div>';
+    h+='<p class="cal-note">'+(st.tg==='f'
+      ?'الأصوام المتحركة تُحسب من عيد القيامة بالحساب الإسكندري، والثابتة بالتاريخ القبطي. صوم الميلاد في كل صف يبدأ في تلك السنة وينتهي في يناير التالية. ✎ = بداية معدَّلة يدويًا من «ضبط الأصوام».'
+      :'البرامون للميلاد والغطاس فقط: إن وقع العيد يوم أحد فالبرامون يوما السبت والجمعة، وإن وقع يوم اثنين فالأحد والسبت والجمعة، وغير ذلك اليوم السابق للعيد. الآحاد والسبوت فيه تُصام بلا انقطاع ولا يؤكل فيها سمك. المرجع: st-takla.org «طقس البرامون». عيد الميلاد وعيد الغطاس في كل صف هما في يناير تلك السنة.')+' يُرجى مطابقة التواريخ المهمّة مع بيان الكنيسة كل عام.</p>';
     return h;
   }
 
@@ -1537,8 +1595,8 @@ html[data-design="2"] #page-fat .fat-chips button.on{background:var(--tc-d9ae4e,
   }
   function render(){
     var b=document.getElementById('calBody'); if(!b) return;
-    var tabs='<div class="u-tabs cal-tabs"><button type="button" data-ct="u" class="'+(st.tab==='u'?'on':'')+'">القادم</button><button type="button" data-ct="m" class="'+(st.tab==='m'?'on':'')+'">الشهر</button><button type="button" data-ct="y" class="'+(st.tab==='y'?'on':'')+'">مواسم السنة</button><button type="button" data-ct="s" class="'+(st.tab==='s'?'on':'')+'">ضبط الأصوام</button></div>';
-    b.innerHTML=tabs+(st.tab==='u'?upView():st.tab==='m'?monthView():st.tab==='s'?fastSetView():yearView());
+    var tabs='<div class="u-tabs cal-tabs"><button type="button" data-ct="u" class="'+(st.tab==='u'?'on':'')+'">القادم</button><button type="button" data-ct="m" class="'+(st.tab==='m'?'on':'')+'">الشهر</button><button type="button" data-ct="y" class="'+(st.tab==='y'?'on':'')+'">مواسم السنة</button><button type="button" data-ct="t" class="'+(st.tab==='t'?'on':'')+'">جدول السنين</button><button type="button" data-ct="s" class="'+(st.tab==='s'?'on':'')+'">ضبط الأصوام</button></div>';
+    b.innerHTML=tabs+(st.tab==='u'?upView():st.tab==='m'?monthView():st.tab==='s'?fastSetView():st.tab==='t'?tableView():yearView());
   }
   function init(){
     var b=document.getElementById('calBody'); if(!b) return;
@@ -1550,6 +1608,8 @@ html[data-design="2"] #page-fat .fat-chips button.on{background:var(--tc-d9ae4e,
         else if((x=e.target.closest('[data-cb]'))){ var pk=x.dataset.cb, pv=getPins(), pi=pv.indexOf(pk); if(pi>=0) pv.splice(pi,1); else pv.push(pk); setPins(pv); render(); }
         else if((x=e.target.closest('[data-cf]'))){ UF=x.dataset.cf; render(); }
         else if((x=e.target.closest('[data-cn]'))){ st.m+=+x.dataset.cn; if(st.m<0){st.m=11;st.y--} if(st.m>11){st.m=0;st.y++} if(st.y<1900){st.y=1900;st.m=0} if(st.y>2099){st.y=2099;st.m=11} render(); }
+        else if((x=e.target.closest('[data-ty]'))){ st.ty=Math.max(1900,Math.min(2099-TN+1,st.ty+ +x.dataset.ty)); render(); }
+        else if((x=e.target.closest('[data-tg]'))){ st.tg=x.dataset.tg; render(); }
         else if((x=e.target.closest('[data-cy]'))){ st.yy=Math.max(1900,Math.min(2099,st.yy+ +x.dataset.cy)); render(); }
         else if((x=e.target.closest('[data-cfr]'))){ var vv=getOv(); if(vv[st.yy]){ delete vv[st.yy][x.dataset.cfr]; if(!Object.keys(vv[st.yy]).length) delete vv[st.yy]; setOv(vv); } render(); try{ if(window.__F&&window.__F.refreshHome) window.__F.refreshHome(); }catch(x2){} }
         else if((x=e.target.closest('[data-cd]'))){ var p=x.dataset.cd.split('-'); st.sel=D(+p[0],+p[1],+p[2]); st.y=st.sel.getFullYear(); st.m=st.sel.getMonth(); render(); }
@@ -1558,6 +1618,7 @@ html[data-design="2"] #page-fat .fat-chips button.on{background:var(--tc-d9ae4e,
     }
     b.addEventListener('change',function(e){
       if(e.target.id==='calYearSel'){ st.yy=+e.target.value; render(); return; }
+      if(e.target.id==='calTblSel'){ st.ty=+e.target.value; render(); return; }
       var id=e.target.getAttribute&&e.target.getAttribute('data-cfs');
       if(id){ var v=getOv(), y=st.yy, t=parseISO(e.target.value), base=baseSeasons(y).filter(function(x){return x.id===id})[0];
         v[y]=v[y]||{};
@@ -1694,6 +1755,6 @@ html[data-theme="light"] body #mod-k .meditation .mtitle,html[data-theme="light"
 <link rel="stylesheet" href="app33.7266e275e0.css">
 <link rel="stylesheet" href="app34.30f33ec62d.css">
 <link rel="stylesheet" href="app36.5fb1737c05.css"><script src="app36.ebea89d2d5.js"></script><script src="data-ervHeads.6e154af5e5.js"></script><script src="data-ervData.7063836d9e.js"></script><script>(function(){var s=document.createElement('script');s.id="ervData";s.type='text/plain';s.textContent=__RF_DATA["ervData"];delete __RF_DATA["ervData"];var c=document.currentScript;c.parentNode.insertBefore(s,c)})()</script>
-<link rel="stylesheet" href="app35.e5b7a954ef.css"><script src="data-synData.3a4f25b165.js"></script><script>(function(){var s=document.createElement('script');s.id="synData";s.type='text/plain';s.textContent=__RF_DATA["synData"];delete __RF_DATA["synData"];var c=document.currentScript;c.parentNode.insertBefore(s,c)})()</script><script src="app35.9bbcf676e2.js"></script><link rel="stylesheet" href="app54.f765e9236f.css"><script src="app54.d5e0cd4563.js"></script><script src="app55.b450e0c6e4.js"></script><link rel="stylesheet" href="app56.b4f201f31a.css"><script src="app56.6e4c600acf.js"></script><link rel="stylesheet" href="app57.5ef863ab08.css"><script src="app57.193256e413.js"></script><link rel="stylesheet" href="app58.d85decf596.css"><script src="app58.c4b56a9bbc.js"></script><script src="data-bibleNotes.0b1dee6f1b.js"></script><link rel="stylesheet" href="app59.bb1ad9970c.css"><script src="app59.8cd9db2560.js"></script><link rel="stylesheet" href="app60.a80a901e66.css"><link rel="stylesheet" href="app61.f5ff474fb1.css"><script src="app61.b9b1f5b2d3.js"></script>
+<link rel="stylesheet" href="app35.e5b7a954ef.css"><script src="data-synData.3a4f25b165.js"></script><script>(function(){var s=document.createElement('script');s.id="synData";s.type='text/plain';s.textContent=__RF_DATA["synData"];delete __RF_DATA["synData"];var c=document.currentScript;c.parentNode.insertBefore(s,c)})()</script><script src="app35.9bbcf676e2.js"></script><link rel="stylesheet" href="app54.f765e9236f.css"><script src="app54.d5e0cd4563.js"></script><script src="app55.b450e0c6e4.js"></script><link rel="stylesheet" href="app56.b4f201f31a.css"><script src="app56.6e4c600acf.js"></script><link rel="stylesheet" href="app57.5ef863ab08.css"><script src="app57.193256e413.js"></script><link rel="stylesheet" href="app58.d85decf596.css"><script src="app58.c4b56a9bbc.js"></script><script src="data-bibleNotes.0b1dee6f1b.js"></script><link rel="stylesheet" href="app59.bb1ad9970c.css"><script src="app59.8cd9db2560.js"></script><link rel="stylesheet" href="app60.a80a901e66.css"><link rel="stylesheet" href="app61.f5ff474fb1.css"><link rel="stylesheet" href="app62.771dfafae4.css"><script src="app61.b9b1f5b2d3.js"></script>
 </body>
 </html>
