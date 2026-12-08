@@ -27,7 +27,7 @@ const boot=async(d,m,w)=>{const p=await b.newPage({viewport:{width:w,height:w===
    if(dn(J.to)-dn(J.from)+1!==3||J.from.getDay()!==1||dn(R.nineveh)-dn(J.to)!==1)bad.push(id('نينوى'));
    if(A.from.getDay()!==1||dn(R.apostlesFeast)-dn(A.to)!==1||C.coptic(R.apostlesFeast).m!==11||C.coptic(R.apostlesFeast).d!==5)bad.push(id('الرسل'));
    if(dn(V.to)-dn(V.from)+1!==15||C.coptic(V.from).m!==12||C.coptic(V.from).d!==1||C.coptic(V.to).d!==15)bad.push(id('العذراء'));
-   if(dn(AD.to)-dn(AD.from)+1!==43||C.coptic(AD.from).m!==3||C.coptic(AD.from).d!==16||C.coptic(AD.to).m!==4||C.coptic(AD.to).d!==28)bad.push(id('الميلاد'));
+   if(dn(AD.to)-dn(AD.from)+1!==43||C.coptic(AD.from).m!==3||C.coptic(AD.from).d!==16||C.coptic(AD.to).m!==4||C.coptic(AD.to).d!==28||AD.to.getFullYear()!==y||dn(R.nat)-dn(AD.to)!==1)bad.push(id('صوم الميلاد (ينتهي قبل الميلاد بيوم)'));
    if(C.coptic(R.nat).m!==4||C.coptic(R.nat).d!==29||C.coptic(R.epi).m!==5||C.coptic(R.epi).d!==11)bad.push(id('تاريخ الميلاد/الغطاس'));
    for(const [P,F,n] of [[R.pmNat,R.nat],[R.pmEpi,R.epi]]){const w=F.getDay(),exp=w===0?2:w===1?3:1;if(P.days!==exp||dn(P.to)!==dn(F)-1||dn(P.to)-dn(P.from)+1!==exp)bad.push(id('البرامون '+P.name+' عيد '+W[w]))}
    /* dayInfo يوافق البرامون: كل أيامه paramoun وما قبلها/بعدها لا */
@@ -48,14 +48,19 @@ for(const d of DES)for(const m of MODES)for(const w of [390,360,768]){
   await p.evaluate(()=>{const t=[...document.querySelectorAll('#calBody [data-ct]')].find(x=>x.dataset.ct==='t');t&&t.click()});await p.waitForTimeout(500);
   const r=await p.evaluate(()=>{const t=document.querySelector('#calBody .cal-yt');if(!t)return null;const rows=[...t.querySelectorAll('tbody tr')],sc=document.querySelector('.cal-yscroll'),hd=[...t.querySelectorAll('thead th')].map(x=>x.textContent.trim());return {rows:rows.length,hd,first:rows[0]&&rows[0].querySelector('th b').textContent,cur:!!t.querySelector('tr.now'),ov:document.documentElement.scrollWidth>innerWidth+1,scrollable:sc.scrollWidth>sc.clientWidth,empty:[...t.querySelectorAll('tbody td')].filter(c=>!c.textContent.trim()).length,stick:getComputedStyle(t.querySelector('tbody th.yr')).position,tabsOv:(()=>{const u=document.querySelector('#calBody .u-tabs');return u.scrollWidth>u.clientWidth})()}});
   say(!!r,`${tag} جدول السنين يظهر`);if(!r){await p.close();continue}
-  say(r.rows===20,`${tag} ٢٠ صفًّا (${r.rows})`);say(r.cur,`${tag} صف السنة الحالية مميَّز`);say(!r.ov,`${tag} بلا تمرير أفقي للصفحة`);say(r.stick==='sticky',`${tag} عمود السنة ثابت (${r.stick})`);say(!r.empty,`${tag} خلايا فارغة ${r.empty}`);say(r.hd.length===6&&r.hd[0]==='السنة',`${tag} رؤوس الأصوام (${r.hd.length})`);
+  say(r.rows===20,`${tag} ٢٠ صفًّا (${r.rows})`);say(r.cur,`${tag} صف السنة الحالية مميَّز`);say(!r.ov,`${tag} بلا تمرير أفقي للصفحة`);say(r.stick==='sticky',`${tag} عمود السنة ثابت (${r.stick})`);say(!r.empty,`${tag} خلايا فارغة ${r.empty}`);say(r.hd.length===16&&r.hd[0]==='السنة',`${tag} ١٥ عمودًا (الكل) (${r.hd.length-1})`);
+  const ord=['صوم الميلاد','برامون الميلاد','عيد الميلاد','برامون الغطاس','عيد الغطاس','صوم يونان','عيد نينوى','الصوم الكبير','أحد الشعانين','عيد القيامة','عيد الصعود','عيد العنصرة','صوم الرسل','عيد الرسل','صوم العذراء'];
+  say(ord.every((o,i)=>(r.hd[i+1]||'').startsWith(o)),`${tag} ترتيب الأعمدة = ترتيب أصوام السنة (${r.hd.slice(1,6).join(' | ')}…)`);
   /* الأصوام: صوم الميلاد ٤٣ يومًا في أول صف */
-  const f=await p.evaluate(()=>{const c=[...document.querySelectorAll('.cal-yt tbody tr')][0].children;return {adv:c[5].textContent.replace(/\s+/g,' '),lent:c[2].textContent.replace(/\s+/g,' ')}});
+  const f=await p.evaluate(()=>{const c=[...document.querySelectorAll('.cal-yt tbody tr')][0].children;return {adv:c[1].textContent.replace(/\s+/g,' '),lent:c[8].textContent.replace(/\s+/g,' ')}});
   say(/٤٣ يومًا/.test(f.adv)&&/٥٥ يومًا/.test(f.lent),`${tag} المدد ظاهرة (${f.lent.slice(0,40)}…)`);
   /* البرامون والأعياد */
   await p.evaluate(()=>document.querySelector('[data-tg="b"]').click());await p.waitForTimeout(400);
   const g=await p.evaluate(()=>{const t=document.querySelector('.cal-yt');return {hd:[...t.querySelectorAll('thead th')].map(x=>x.textContent.trim()),row:[...t.querySelectorAll('tbody tr')][0].textContent.replace(/\s+/g,' '),pr:document.querySelector('.cal-note').textContent.includes('البرامون للميلاد والغطاس فقط')}});
   say(g.hd.length===11&&g.hd.includes('برامون الميلاد')&&g.hd.includes('برامون الغطاس'),`${tag} رؤوس البرامون والأعياد (${g.hd.length})`);say(g.pr,`${tag} شرح قاعدة البرامون`);
+  await p.evaluate(()=>document.querySelector('[data-tg="f"]').click());await p.waitForTimeout(300);
+  const gf=await p.evaluate(()=>[...document.querySelectorAll('.cal-yt thead th')].map(x=>x.textContent.trim()));
+  say(gf.length===6&&gf[1].startsWith('صوم الميلاد')&&gf[2].startsWith('صوم يونان')&&gf[3].startsWith('الصوم الكبير')&&gf[4].startsWith('صوم الرسل')&&gf[5].startsWith('صوم العذراء'),`${tag} الأصوام بالترتيب (${gf.slice(1).join(' | ')})`);
   /* تنقّل السنوات واختيار السنة */
   await p.evaluate(()=>document.querySelector('[data-ty="20"]').click());await p.waitForTimeout(300);
   const y2=await p.evaluate(()=>document.querySelector('.cal-yt tbody tr th b').textContent);
@@ -63,7 +68,7 @@ for(const d of DES)for(const m of MODES)for(const w of [390,360,768]){
   const y3=await p.evaluate(()=>document.querySelector('.cal-yt tbody tr th b').textContent);
   say(y2.length>0&&y3==='٢٠٦٠',`${tag} التنقل بين السنوات (${y2}→${y3})`);
   /* الضغط على تاريخ يفتح الشهر */
-  await p.evaluate(()=>{document.querySelector('[data-tg="f"]').click()});await p.waitForTimeout(300);
+  await p.evaluate(()=>{document.querySelector('[data-tg="all"]').click()});await p.waitForTimeout(300);
   const nav=await p.evaluate(async()=>{const b=document.querySelector('.cal-yt .yc');b.click();await new Promise(r=>setTimeout(r,500));return {grid:!!document.querySelector('#calBody .cal-grid'),on:(document.querySelector('#calBody .u-tabs .on')||{}).dataset.ct}});
   say(nav.grid&&nav.on==='m',`${tag} الضغط على تاريخ يفتح الشهر (${JSON.stringify(nav)})`);
   say(!errs.length,`${tag} أخطاء ${errs.join('|')}`);await p.close()}
