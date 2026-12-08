@@ -11,6 +11,8 @@ export async function crawl(p, step = async () => {}) {
   for (const t of ['tabJourneys', 'tabMeditation', 'tabGuided']) { await p.evaluate(i => { const e = document.getElementById(i); e && e.click(); }, t); await settle(700); await step(t); }
   for (const g of ['read', 'msg', 'exam', 'fat']) await nav(g);
   for (const m of ['syn', 'cal', 'favs', 'talk']) await more(`[data-ma="${m}"]`);
+  await more('[data-ma="cal"]'); await p.evaluate(() => { const e = document.querySelector('#calBody [data-ct="t"]'); e && e.click(); }); await settle(500); await step('cal-table-f');
+  await p.evaluate(() => { const e = document.querySelector('#calBody [data-tg="b"]'); e && e.click(); }); await settle(400); await step('cal-table-b');
   await p.evaluate(() => __F.openBible(21, 23, 1)); await settle(1800); await step('bible');
   for (const t of ['plan', 'dash', 'memo', 'track', 'khalwa', 'notes']) { await p.evaluate(t => __F.setTrkTab(t), t); await settle(800); await step('trk-' + t); }
   await p.evaluate(() => { __F.setTrkTab('plan'); }); await settle(700); await p.evaluate(() => { const x = document.querySelector('[data-tback]'); x && x.click(); }); await settle(600); await step('plan-backfill-sheet'); await p.evaluate(() => __F.closeSheet());

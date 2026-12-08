@@ -119,6 +119,8 @@ try{
  await step('bible-ctx2',()=>__F.openBible(39,1,1),1800);await p.evaluate(()=>{const e=document.getElementById('chCtx');e&&e.scrollIntoView({block:'center'})});await settle(400);await check('bible-ctx2@card');
  for(const t of ['notes','khalwa','sects'])await step('trk-'+t,`(()=>{window.__rafeeq&&__rafeeq.show('trk',{top:1});__F.setTrkTab('${t}')})()`,800,true);
  await step('cal-next',()=>{window.__rafeeq&&__rafeeq.show('cal');[...document.querySelectorAll('#calBody .u-tabs button')].find(b=>/القادم/.test(b.textContent))?.click()},900,true);
+ await step('cal-table-f',()=>{window.__rafeeq&&__rafeeq.show('cal');[...document.querySelectorAll('#calBody .u-tabs button')].find(b=>/جدول السنين/.test(b.textContent))?.click()},900,true);
+ await step('cal-table-b',()=>{document.querySelector('#calBody [data-tg="b"]')?.click()},700,true);
  await step('day-dialog',()=>__F.dayDialog(),600);await p.evaluate(()=>{try{__F.closeSheet()}catch(e){}document.querySelectorAll('.on[role=dialog]').forEach(x=>x.classList.remove('on'))});
  await p.evaluate(()=>{const F=__F;F.setEntry(F.dkey(F.addDays(F.parseKey(F.realKey()),-1)),false);document.querySelector('#uNav [data-go="home"]')?.click()});await settle(1100);await check('home-offday');
  /* موسم الصوم الكبير (وقت ثابت): بطاقتا الرئيسية و«يوم الكنيسة» برحلة الموسم */
