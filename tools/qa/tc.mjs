@@ -121,6 +121,8 @@ try{
  await step('cal-next',()=>{window.__rafeeq&&__rafeeq.show('cal');[...document.querySelectorAll('#calBody .u-tabs button')].find(b=>/القادم/.test(b.textContent))?.click()},900,true);
  await step('cal-table-f',()=>{window.__rafeeq&&__rafeeq.show('cal');[...document.querySelectorAll('#calBody .u-tabs button')].find(b=>/جدول السنين/.test(b.textContent))?.click()},900,true);
  await step('cal-table-b',()=>{document.querySelector('#calBody [data-tg="b"]')?.click()},700,true);
+ await step('gd-tr',`(async()=>{window.__rafeeq.act('guided');await new Promise(r=>setTimeout(r,800));document.querySelector('[data-a="start"]').click();await new Promise(r=>setTimeout(r,1200));for(let i=0;i<20;i++){const t=(document.querySelector('#gdStep .gd-sh h3')||{}).textContent;if(t==='قدوس قدوس قدوس')break;const n=document.querySelector('#gdStep [data-a="next"]');if(!n)break;n.click();await new Promise(r=>setTimeout(r,250))}})()`,900,true);
+ await p.evaluate(()=>{try{document.querySelector('[data-a="exit"]').click()}catch(e){}});
  await step('day-dialog',()=>__F.dayDialog(),600);await p.evaluate(()=>{try{__F.closeSheet()}catch(e){}document.querySelectorAll('.on[role=dialog]').forEach(x=>x.classList.remove('on'))});
  await p.evaluate(()=>{const F=__F;F.setEntry(F.dkey(F.addDays(F.parseKey(F.realKey()),-1)),false);document.querySelector('#uNav [data-go="home"]')?.click()});await settle(1100);await check('home-offday');
  /* موسم الصوم الكبير (وقت ثابت): بطاقتا الرئيسية و«يوم الكنيسة» برحلة الموسم */
