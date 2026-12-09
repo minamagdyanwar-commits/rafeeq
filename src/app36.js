@@ -28,6 +28,9 @@ function info(){
   var today=today0;i.off=!!(f.realKey&&f.dkey&&f.dkey()!==f.realKey());try{i.offLabel=f.parseKey(today).toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long'})}catch(e){i.offLabel=today}
   hoursList().forEach(function(h){var H=(k.HOURS||{})[h]||{},done=false;try{done=!!f.hourDone(today,h)}catch(e){}
     i.hours.push({k:h,label:(H.label||h).replace(/^صلاة\s*/,'').split(' — ')[0],time:(k.HOUR_TIME||{})[h]||'',done:done})});
+  /* ساعات الرئيسية تحترم «ترتيب يومك» (الإخفاء والترتيب) كباقي بنود اليوم */
+  try{var dO=f.dayOrder&&f.dayOrder();if(dO){var gi=function(h){var g=f.groupOf&&f.groupOf(h.k);return g?'h:'+g.id:'h:'+h.k},vis=i.hours.filter(function(h){return dO.x.indexOf(gi(h))<0});if(!vis.length)vis=i.hours.slice();
+    i.hours=vis.map(function(h,n){return [h,n]}).sort(function(a,b){var x=dO.o.indexOf(gi(a[0])),y=dO.o.indexOf(gi(b[0]));x=x<0?1e9:x;y=y<0?1e9:y;return x-y||a[1]-b[1]}).map(function(p){return p[0]})}}catch(e){}
   try{i.score=f.dayScore(today)||0}catch(e){}
   try{i.streak=f.streak()||0}catch(e){}
   var v=q('.hm-verse p'),vs=q('.hm-verse small'),dd=q('.hm-date b'),ds=q('.hm-date span');

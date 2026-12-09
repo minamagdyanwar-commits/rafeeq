@@ -224,6 +224,11 @@ html:not([data-layout]) #gdRoot .gd-card .fn-title {
 html:not([data-layout]) #gdRoot .gd-card .footnotes a {
   color: #4a3206 !important;
 }
+/* عنوان فقرة الخلوة على الكارت الكريمي (كنيسة/قلاية، الداكن): كان ذهبيًا فاتحًا بتباين ١٫٢٥ */
+html:not([data-layout]) #gdRoot .gd-card .gd-sh h3,
+html[data-layout="qalaya"] #gdRoot .gd-card .gd-sh h3 {
+  color: #3a2406 !important;
+}
 html:not([data-layout])[data-design="2"] #mod-k #hoursDrawerClose {
   color: #5a1a22 !important;
 }

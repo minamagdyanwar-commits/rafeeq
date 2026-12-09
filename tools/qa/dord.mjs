@@ -39,6 +39,7 @@ for(const d of DES)for(const m of MODES)for(const w of [390,360,768]){
   const H=await homeLabels(p);
   const all=(H.l||[]).concat(H.hy||[]);
   say(!all.some(x=>x.includes('التأملات اليومية')),`${tag} (${H.kind}) «التأملات اليومية» مخفية في الرئيسية`);
+  if(H.hy&&H.hy.length)say(!H.hy.some(x=>x==='النوم'),`${tag} ساعة «النوم» المخفية غائبة عن شريط الساعات (${H.hy.join(',')})`);
   say(!(H.l||[]).some(x=>x.trim()==='النوم'||x.includes('صلاة النوم')),`${tag} (${H.kind}) «النوم» مخفية`);
   if(H.l.length>=2){const iE=H.l.findIndex(x=>x.includes('محاسبة')),iR=H.l.findIndex(x=>x.includes('قراءات'));say(iE>=0&&iR>=0&&iE<iR,`${tag} (${H.kind}) المحاسبة قبل القراءات (${iE}<${iR})`)}
   /* ٣) تغيير من واجهة الإعدادات نفسها يظهر فورًا: أعد إظهار التأملات ثم أخفِ القراءات */
@@ -49,7 +50,8 @@ for(const d of DES)for(const m of MODES)for(const w of [390,360,768]){
   say(ui.ok,`${tag} واجهة ترتيب اليوم موجودة`);
   if(ui.ok){say(ui.plan.includes('med')&&!ui.plan.includes('read'),`${tag} من الإعدادات: التأملات رجعت والقراءات اختفت (${ui.plan.join(',')})`);
     await p.evaluate(()=>{__rafeeq.show('home')});await p.waitForTimeout(900);const H2=await homeLabels(p);
-    say((H2.l||[]).concat(H2.hy||[]).some(x=>x.includes('التأملات'))&&!(H2.l||[]).some(x=>x.includes('قراءات اليوم')),`${tag} الرئيسية تعكس التغيير فورًا (${(H2.l||[]).join(' | ').slice(0,80)})`);
+    if((H2.l||[]).length)say((H2.l||[]).some(x=>x.includes('التأملات'))&&!(H2.l||[]).some(x=>x.includes('قراءات اليوم')),`${tag} الرئيسية تعكس التغيير فورًا (${(H2.l||[]).join(' | ').slice(0,80)})`);
+    else say(ui.plan.includes('med'),`${tag} (تصميم بلا صفوف بنود) المصدر يعكس التغيير`);
     /* إعادة الضبط الافتراضي */
     await p.evaluate(()=>{__rafeeq.show('trk',{top:1});__F.setTrkTab('track')});await p.waitForTimeout(600);
     const rs=await p.evaluate(async()=>{const r=document.querySelector('[data-dord="reset"]');r&&r.click();await new Promise(r=>setTimeout(r,400));return __F.dayPlan(__F.dkey()).items.map(i=>i.id)});
