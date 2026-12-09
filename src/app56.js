@@ -105,6 +105,11 @@
       return (en.th || '') + ' ' + (en.m || []).map(function (x) { return (x.t || '') + ' ' + (x.r || '') + ' ' + (x.v || ''); }).join(' ');
     } catch (e) { return ''; }
   };
+  /* كل ما يصلح للخلوة بلا ترشيح بالسياق/الموسم (تستعمله الخلوة الفردية لاختيار قطعة من لحن محدد) */
+  window.__hymnsKhalwaPool = function () {
+    var off = offs();
+    return all().filter(function (h) { return h.khalwa !== false && !has(off, h.id); });
+  };
   window.__hymnsKhalwa = function (ctx) {
     var off = offs(), pool = all().filter(function (h) { return h.khalwa !== false && !has(off, h.id); });
     var nc = nrm(ctx == null ? window.__hymCtx() : ctx);

@@ -242,11 +242,39 @@
       });
       return (!e.g && r.indexOf("gd") < 0 && r.push("gd"), { o: a, x: r, g: 1 });
     }),
-    (t.saveDayOrder = function (t) {
-      t.g = 1;
+    (t.saveDayOrder = function (o) {
+      o.g = 1;
       try {
-        localStorage.setItem("rafeeq_dayorder", JSON.stringify(t));
-      } catch (t) {}
+        localStorage.setItem("rafeeq_dayorder", JSON.stringify(o));
+      } catch (e) {}
+      /* أعد رسم كل قوائم اليوم (الرئيسية وكل التصاميم و«يومي») فورًا بالترتيب/الإخفاء الجديد */
+      try {
+        window.RF && RF.act && RF.act.changed && RF.act.changed(t.dkey(), "dayorder");
+      } catch (e) {}
+    }),
+    /* تطبيق إعدادات «ترتيب يومك» (الإخفاء والترتيب) على بنود اليوم: مصدر واحد لكل قوائم اليوم (الرئيسية، الورقة، «يومي»، الخطوة التالية…) */
+    (t.applyDayOrder = function (items) {
+      var n = t.dayOrder(),
+        idx = {};
+      n.o.forEach(function (k, i) {
+        idx[k] = i;
+      });
+      var vis = items.filter(function (it) {
+        return n.x.indexOf(it.id) < 0;
+      });
+      vis.length || (vis = items.slice());
+      return vis
+        .map(function (it, i) {
+          return [it, i];
+        })
+        .sort(function (a, b) {
+          var x = null == idx[a[0].id] ? 1e9 : idx[a[0].id],
+            y = null == idx[b[0].id] ? 1e9 : idx[b[0].id];
+          return x - y || a[1] - b[1];
+        })
+        .map(function (p) {
+          return p[0];
+        });
     }),
     (t.arrangeSeq = function (e) {
       var n = t.dayOrder(),
@@ -334,7 +362,7 @@
           p && a.push({ id: "prog", type: "prog", label: p.label, done: p.done });
         })(),
         a.push({ id: "exam", type: "exam", label: "محاسبة المساء", done: t.examDone(e) }),
-        a
+        t.applyDayOrder(a)
       );
     }),
     (t.hourKeys = function () {
@@ -373,6 +401,7 @@
         var i = e === t.realKey() && r && r.getSuggestedHourKey(new Date()),
           o = i && t.groupOf(i);
         o &&
+          t.dayOrder().x.indexOf("h:" + o.id) < 0 &&
           !a.some(function (x) {
             return x.gid === o.id;
           }) &&
@@ -396,6 +425,7 @@
             done: !1,
           });
       } catch (x) {}
+      a = t.applyDayOrder(a);
       var d = a.filter(function (x) {
           return x.done;
         }).length,
