@@ -90,9 +90,9 @@
 
   /* ---------- شريط القارئ: مفضلة + «تظهر في خلوتي» ---------- */
   window.__hymBar = function (h) {
-    var f = has(favs(), h.id), k = !has(offs(), h.id);
+    var f = has(favs(), h.id), k = !has(offs(), h.id), nk = h.khalwa === false;
     return '<div class="hm-bar"><button type="button" class="hm-tg' + (f ? ' on' : '') + '" data-hmfav="' + esc(h.id) + '" aria-pressed="' + f + '">' + (f ? '★ في المفضلة' : '☆ أضف للمفضلة') + '</button>' +
-      '<button type="button" class="hm-tg' + (k ? ' on' : '') + '" data-hmkh="' + esc(h.id) + '" aria-pressed="' + k + '">' + (k ? '✓ يظهر في خلوتي' : 'لا يظهر في خلوتي') + '</button></div>';
+      (nk ? '' : '<button type="button" class="hm-tg' + (k ? ' on' : '') + '" data-hmkh="' + esc(h.id) + '" aria-pressed="' + k + '">' + (k ? '✓ يظهر في خلوتي' : 'لا يظهر في خلوتي') + '</button>') + '</div>';
   };
 
   /* ---------- مجموعة الخلوة ----------
@@ -104,6 +104,11 @@
       if (!en) return '';
       return (en.th || '') + ' ' + (en.m || []).map(function (x) { return (x.t || '') + ' ' + (x.r || '') + ' ' + (x.v || ''); }).join(' ');
     } catch (e) { return ''; }
+  };
+  /* كل ما يصلح للخلوة بلا ترشيح بالسياق/الموسم (تستعمله الخلوة الفردية لاختيار قطعة من لحن محدد) */
+  window.__hymnsKhalwaPool = function () {
+    var off = offs();
+    return all().filter(function (h) { return h.khalwa !== false && !has(off, h.id); });
   };
   window.__hymnsKhalwa = function (ctx) {
     var off = offs(), pool = all().filter(function (h) { return h.khalwa !== false && !has(off, h.id); });
