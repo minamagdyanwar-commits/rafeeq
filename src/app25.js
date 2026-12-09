@@ -3531,12 +3531,10 @@
       for (var n in t) a[n] = t[n];
       return (_(r, JSON.stringify(a)), a);
     }
-    /* مخزن الترنيمة في الخلوة: لحنان فقط (افتح فاي بالتسبيح، وإبصالية «طلبتك من عمق قلبي»)، ويُحترم قرار «لا يظهر في خلوتي» */
-    var HM_IDS = ["afta7_fay", "epsalia_talabtak"];
+    /* مخزن الترنيمة في الخلوة: كل الألحان والترانيم المسجَّلة (٣٠ مقطعًا أو أقل منها لكل واحدة)، تُختار منها قطعة واحدة عشوائية؛
+       ويُحترم قرار «لا يظهر في خلوتي» لكل واحدة من مكتبة الألحان */
     function hymChants() {
-      return ((window.__hymnsKhalwaPool ? window.__hymnsKhalwaPool() : window.__hymns) || []).filter(function (x) {
-        return HM_IDS.indexOf(x.id) > -1;
-      });
+      return (window.__hymnsKhalwaPool ? window.__hymnsKhalwaPool() : window.__hymns) || [];
     }
     function R(t) {
       var a = f
@@ -3875,7 +3873,7 @@
             hn = 0,
             hw = 0;
           while (hn < hy.lines.length && (hn < 3 || hw + L(hy.lines[hn]) <= budget)) ((hw += L(hy.lines[hn])), hn++);
-          /* قطعة واحدة بموضع بداية عشوائي كل مرة (وتتجنّب البدايات المستخدمة حديثًا لنفس اللحن) */
+          /* قطعة واحدة (لحن أو ترنيمة عشوائية) بموضع بداية عشوائي كل مرة، وتتجنّب البدايات المستخدمة حديثًا لنفس النص */
           var hmax = Math.max(1, hy.lines.length - hn + 1),
             hs = 0,
             hu = hist.filter(function (z0) {

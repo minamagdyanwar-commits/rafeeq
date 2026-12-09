@@ -90,9 +90,9 @@
 
   /* ---------- شريط القارئ: مفضلة + «تظهر في خلوتي» ---------- */
   window.__hymBar = function (h) {
-    var f = has(favs(), h.id), k = !has(offs(), h.id), nk = h.khalwa === false;
+    var f = has(favs(), h.id), k = !has(offs(), h.id);
     return '<div class="hm-bar"><button type="button" class="hm-tg' + (f ? ' on' : '') + '" data-hmfav="' + esc(h.id) + '" aria-pressed="' + f + '">' + (f ? '★ في المفضلة' : '☆ أضف للمفضلة') + '</button>' +
-      (nk ? '' : '<button type="button" class="hm-tg' + (k ? ' on' : '') + '" data-hmkh="' + esc(h.id) + '" aria-pressed="' + k + '">' + (k ? '✓ يظهر في خلوتي' : 'لا يظهر في خلوتي') + '</button>') + '</div>';
+      '<button type="button" class="hm-tg' + (k ? ' on' : '') + '" data-hmkh="' + esc(h.id) + '" aria-pressed="' + k + '">' + (k ? '✓ يظهر في خلوتي' : 'لا يظهر في خلوتي') + '</button></div>';
   };
 
   /* ---------- مجموعة الخلوة ----------
