@@ -3905,11 +3905,34 @@
       }
       return a;
     }
+    /* يوم التدوين المختار من المستخدم («تدوين ليوم…»)، وليس تاريخ الساعة الآن: الخلوة تتبع نفس اليوم الذي يسجّل عليه صلواته */
+    function ED() {
+      try {
+        var F0 = window.__F;
+        if (F0 && F0.dkey && F0.parseKey) return F0.parseKey(F0.dkey());
+      } catch (e) {}
+      return new Date();
+    }
+    function EK() {
+      try {
+        return window.__F && window.__F.dkey ? window.__F.dkey() : "";
+      } catch (e) {
+        return "";
+      }
+    }
+    /* يوم سجلّ الخلوة (بصيغة tt): اليوم المدوَّن وقت الإتمام إن وُجد، وإلا يوم الطابع الزمني (سجلّات قديمة) */
+    function td(r) {
+      if (r && r.ed) {
+        var q = String(r.ed).split("-");
+        if (q.length === 3) return +q[0] + "-" + +q[1] + "-" + +q[2];
+      }
+      return tt(r && r.ts);
+    }
     function K() {
       try {
         var t = window.__khalwaYear;
         if (!t || !t.ready || !t.entry) return null;
-        var a = new Date(),
+        var a = ED(),
           n = t.entry(a);
         if (!n || !n.th) return null;
         var i =
@@ -4093,7 +4116,7 @@
           var E = null;
           if ("today" === a.mode)
             try {
-              var D = window.__fatherOfDay && window.__fatherOfDay(new Date());
+              var D = window.__fatherOfDay && window.__fatherOfDay(ED());
               D && D.t && L(D.t) <= 90 && (E = { f: D.f, p: D.p, n: D.n, t: D.t, day: 1 });
             } catch (t) {}
           if (!E) {
@@ -4159,12 +4182,12 @@
       var t,
         a = at(),
         n = {},
-        i = new Date(),
+        i = ED(),
         e = 0,
         r = 0,
         s = 0;
       a.forEach(function (t) {
-        ((n[tt(t.ts)] = 1),
+        ((n[td(t)] = 1),
           (s += t.mins || t.dur || 0),
           i - t.ts < 6048e5 && (r++, (e += t.mins || t.dur || 0)));
       });
@@ -4366,12 +4389,12 @@
       var n,
         i = at(),
         e = {},
-        r = new Date(),
+        r = ED(),
         s = new Date(r.getFullYear(), r.getMonth(), r.getDate()),
         f = "";
       for (
         i.forEach(function (t) {
-          var a = tt(t.ts);
+          var a = td(t);
           e[a] = (e[a] || 0) + (t.mins || t.dur || 0);
         }),
           n = 6;
@@ -5151,6 +5174,7 @@
               s = l.keys.indexOf("fp") >= 0 && null != e.fp ? t.fp[e.fp] : null;
             (n.unshift({
               ts: Date.now(),
+              ed: EK(),
               dur: l.dur,
               mins: l.mins || l.dur,
               note: a || "",
@@ -5165,6 +5189,11 @@
           })(w && w.value.trim()),
             (l = null),
             ft(),
+            (function () {
+              try {
+                window.RF && RF.act && RF.act.changed && RF.act.changed(EK(), "gd");
+              } catch (e) {}
+            })(),
             j("✓ تم حفظ خلوتك"));
         }
       }

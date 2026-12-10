@@ -163,7 +163,7 @@
         return (
           Array.isArray(n) &&
           n.some(function (n) {
-            return n && n.ts && t.dkey(new Date(n.ts)) === e;
+            return n && n.ts && (n.ed || t.dkey(new Date(n.ts))) === e;
           })
         );
       } catch (t) {

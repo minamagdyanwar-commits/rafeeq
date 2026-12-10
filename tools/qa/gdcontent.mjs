@@ -21,7 +21,7 @@ if(process.argv.includes('--data')){await b.close();if(srv)srv.close();console.l
 /* ٢) التنوّع عبر جلسات متتالية لكل نمط */
 const run=async(mode,dur)=>{
   await p.evaluate(()=>{window.__rafeeq.act('guided')});await p.waitForTimeout(500);
-  await p.evaluate(([mode,dur])=>{const m=document.querySelector(`[data-k="${mode}"]`);m&&m.click();const d=[...document.querySelectorAll('#gdDurs button')].find(x=>x.textContent.includes(String(dur)));d&&d.click()},[mode,dur]);await p.waitForTimeout(300);
+  await p.evaluate(([mode,dur])=>{const m=document.querySelector(`.gd-mode[data-m="${mode}"]`);m&&m.click();const d=document.querySelector(`#gdDurs [data-d="${dur}"]`);d&&d.click()},[mode,dur]);await p.waitForTimeout(300);
   await p.evaluate(()=>document.querySelector('[data-a="start"]').click());await p.waitForTimeout(900);
   const seg={};
   for(let i=0;i<20;i++){const s=await p.evaluate(()=>{const st=document.getElementById('gdStep');if(!st)return null;return {title:(st.querySelector('.gd-sh h3')||{}).textContent,ref:(st.querySelector('.gd-ref')||{}).textContent,txt:(st.querySelector('.gd-scr')||st).textContent.trim().slice(0,60),sub:(st.querySelector('.gd-sub')||{}).textContent||'',last:/إنهاء/.test((st.querySelector('[data-a="next"]')||{}).textContent||'')}});

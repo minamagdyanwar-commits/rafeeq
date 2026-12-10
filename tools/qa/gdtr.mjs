@@ -18,7 +18,7 @@ const boot=async(d,m,w)=>{const p=await b.newPage({viewport:{width:w,height:w===
 /* يبدأ خلوة بنمط ومدة، ويمشي بكل الفقرات، ويرجّع [{title, text}] */
 const walk=async(p,mode,dur)=>{
   await p.evaluate(()=>{window.__rafeeq.act('guided')});await p.waitForTimeout(900);
-  await p.evaluate(([mode,dur])=>{const m=document.querySelector(`[data-a="mode"][data-k="${mode}"],[data-k="${mode}"].gd-mb,.gd-modes [data-k="${mode}"]`);m&&m.click();const d=[...document.querySelectorAll('#gdDurs button')].find(x=>x.textContent.includes(String(dur)));d&&d.click()},[mode,dur]);await p.waitForTimeout(500);
+  await p.evaluate(([mode,dur])=>{const m=document.querySelector(`.gd-mode[data-m="${mode}"]`);m&&m.click();const d=document.querySelector(`#gdDurs [data-d="${dur}"]`);d&&d.click()},[mode,dur]);await p.waitForTimeout(500);
   await p.evaluate(()=>document.querySelector('[data-a="start"]').click());await p.waitForTimeout(1500);
   const out=[];
   for(let i=0;i<20;i++){const s=await p.evaluate(()=>{const st=document.getElementById('gdStep');if(!st)return null;const t=(st.querySelector('.gd-sh h3')||{}).textContent;return {title:t,text:[...st.querySelectorAll('.gd-scr p,.gd-big-pr,.gd-base')].map(x=>x.textContent.trim()).join(' | '),n:(st.querySelector('.gd-pn')||{}).textContent,ov:document.documentElement.scrollWidth>innerWidth+1,last:/إنهاء/.test((st.querySelector('[data-a="next"]')||{}).textContent||'')}});
