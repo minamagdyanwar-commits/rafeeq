@@ -44,11 +44,17 @@ for(const d of DES)for(const m of MODES)for(const w of [390,360,768]){
   if(H.l.length>=2){const iE=H.l.findIndex(x=>x.includes('محاسبة')),iR=H.l.findIndex(x=>x.includes('قراءات'));say(iE>=0&&iR>=0&&iE<iR,`${tag} (${H.kind}) المحاسبة قبل القراءات (${iE}<${iR})`)}
   /* ٣) تغيير من واجهة الإعدادات نفسها يظهر فورًا: أعد إظهار التأملات ثم أخفِ القراءات */
   await p.evaluate(()=>{__rafeeq.show('trk',{top:1});__F.setTrkTab('track')});await p.waitForTimeout(800);
+  /* أزرار «متابعتي» (صلواتي اليوم + باقي الأنشطة) تحترم الإعدادات */
+  const chips=()=>p.evaluate(()=>({act:[...document.querySelectorAll('[data-tdo]')].map(x=>x.textContent.replace('✓','').trim()),hr:[...document.querySelectorAll('[data-th]')].map(x=>x.textContent.replace('✓','').trim())}));
+  const C0=await chips();
+  say(!C0.act.some(x=>x.includes('التأملات'))&&!C0.act.some(x=>x.includes('الخلوة'))&&!C0.hr.some(x=>x.includes('النوم')),`${tag} أزرار المتابعة: المخفي غائب (${C0.act.join(',')} | ${C0.hr.join(',')})`);
+  const iE=C0.act.findIndex(x=>x.includes('محاسبة')),iR=C0.act.findIndex(x=>x.includes('قراءات'));say(iE>=0&&iR>=0&&iE<iR,`${tag} أزرار المتابعة: المحاسبة قبل القراءات (${C0.act.join(',')})`);
   const ui=await p.evaluate(async()=>{const q=s=>document.querySelector(s);const eye=k=>q(`[data-dord="eye:${k}"]`);if(!eye('med')||!eye('read'))return {ok:false,why:'no ui'};
     eye('med').click();await new Promise(r=>setTimeout(r,400));eye('read').click();await new Promise(r=>setTimeout(r,400));
     return {ok:true,plan:__F.dayPlan(__F.dkey()).items.map(i=>i.id)}});
   say(ui.ok,`${tag} واجهة ترتيب اليوم موجودة`);
   if(ui.ok){say(ui.plan.includes('med')&&!ui.plan.includes('read'),`${tag} من الإعدادات: التأملات رجعت والقراءات اختفت (${ui.plan.join(',')})`);
+    const C1=await chips();say(C1.act.some(x=>x.includes('التأملات'))&&!C1.act.some(x=>x.includes('قراءات')),`${tag} أزرار المتابعة تعكس التغيير فورًا (${C1.act.join(',')})`);
     await p.evaluate(()=>{__rafeeq.show('home')});await p.waitForTimeout(900);const H2=await homeLabels(p);
     if((H2.l||[]).length)say((H2.l||[]).some(x=>x.includes('التأملات'))&&!(H2.l||[]).some(x=>x.includes('قراءات اليوم')),`${tag} الرئيسية تعكس التغيير فورًا (${(H2.l||[]).join(' | ').slice(0,80)})`);
     else say(ui.plan.includes('med'),`${tag} (تصميم بلا صفوف بنود) المصدر يعكس التغيير`);
