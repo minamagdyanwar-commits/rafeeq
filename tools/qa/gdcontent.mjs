@@ -24,17 +24,18 @@ const run=async(mode,dur)=>{
   await p.evaluate(([mode,dur])=>{const m=document.querySelector(`.gd-mode[data-m="${mode}"]`);m&&m.click();const d=document.querySelector(`#gdDurs [data-d="${dur}"]`);d&&d.click()},[mode,dur]);await p.waitForTimeout(300);
   await p.evaluate(()=>document.querySelector('[data-a="start"]').click());await p.waitForTimeout(900);
   const seg={};
-  for(let i=0;i<20;i++){const s=await p.evaluate(()=>{const st=document.getElementById('gdStep');if(!st)return null;return {title:(st.querySelector('.gd-sh h3')||{}).textContent,ref:(st.querySelector('.gd-ref')||{}).textContent,txt:(st.querySelector('.gd-scr')||st).textContent.trim().slice(0,60),sub:(st.querySelector('.gd-sub')||{}).textContent||'',last:/إنهاء/.test((st.querySelector('[data-a="next"]')||{}).textContent||'')}});
+  for(let i=0;i<20;i++){const s=await p.evaluate(()=>{const st=document.getElementById('gdStep');if(!st)return null;return {title:(st.querySelector('.gd-sh h3')||{}).textContent,ref:(st.querySelector('.gd-ref')||{}).textContent,txt:(st.querySelector('.gd-scr')||st).textContent.trim().slice(0,60),sub:((st.querySelector('.gd-quote')||{}).textContent||'').slice(0,40),last:/إنهاء/.test((st.querySelector('[data-a="next"]')||{}).textContent||'')}});
     if(!s)break;seg[s.title]=s;if(s.last)break;await p.evaluate(()=>document.querySelector('[data-a="next"]').click());await p.waitForTimeout(150)}
   await p.evaluate(()=>{try{document.querySelector('[data-a="exit"]').click()}catch(e){}});await p.waitForTimeout(200);return seg};
 const N=+process.env.N||8;
-for(const mode of ['tawba','shukr','ishtiyaq','thiqa','dayiq','shafaa']){
-  const keys={ps:new Set(),fp:new Set(),ct:new Set(),hm:new Set(),pa:new Set()};let hmOk=true;
-  for(let i=0;i<N;i++){const s=await run(mode,20);
-    const g=t=>s[t]&&(s[t].ref||s[t].txt);keys.ps.add(g('مزمور'));keys.pa.add(g('من الكتاب المقدس'));keys.fp.add(g('من صلوات الآباء'));keys.ct.add(g('صلاة تأمّلية وقول من أقوال الآباء'));
+for(const mode of ['tawba','shukr','ishtiyaq','thiqa','dayiq','shafaa'])for(const dur of [10,20,45]){
+  const keys={ps:new Set(),fp:new Set(),ct:new Set(),hm:new Set(),pa:new Set(),fs:new Set()};let hmOk=true;
+  for(let i=0;i<N;i++){const s=await run(mode,dur);
+    const g=t=>s[t]&&(s[t].ref||s[t].txt);keys.ps.add(g('مزمور'));keys.pa.add(g('من الكتاب المقدس'));keys.fp.add(g('من صلوات الآباء'));const ct=s['صلاة تأمّلية وقول من أقوال الآباء'];keys.ct.add(g('صلاة تأمّلية وقول من أقوال الآباء'));ct&&keys.fs.add(ct.sub||ct.txt);
     const hm=s['ترنيمة أو تمجيد'];if(!hm||!(hm.ref||'').trim())hmOk=false;else keys.hm.add(hm.ref+'|'+hm.txt)}
-  say(hmOk,`${mode}: ترنيمة/لحن واحد في كل جلسة`);
-  say(keys.ps.size>=3,`${mode}: ${keys.ps.size} مزامير مختلفة في ${N} جلسات`);say(keys.fp.size>=3,`${mode}: ${keys.fp.size} صلوات آباء مختلفة`);say(keys.ct.size>=3,`${mode}: ${keys.ct.size} تأمّليات مختلفة`);say(keys.hm.size>=2,`${mode}: ${keys.hm.size} قطع ترنيمة مختلفة`);
+  const tag=`${mode}/${dur}د`;
+  say(hmOk,`${tag}: ترنيمة/لحن واحد في كل جلسة`);
+  say(keys.ps.size>=4,`${tag}: ${keys.ps.size} مزامير مختلفة في ${N} جلسات`);say(keys.pa.size>=4,`${tag}: ${keys.pa.size} مقاطع كتابية مختلفة`);say(keys.fp.size>=4,`${tag}: ${keys.fp.size} صلوات آباء مختلفة`);say(keys.ct.size>=4,`${tag}: ${keys.ct.size} تأمّليات مختلفة`);say(keys.hm.size>=3,`${tag}: ${keys.hm.size} قطع ترنيمة مختلفة`);
 }
 /* ٣) تنوّع الترنيمة عبر الجلسات (قطعة واحدة كل مرة) */
 const seen=new Set();for(let i=0;i<12;i++){const s=await run('rand',10);const hm=s['ترنيمة أو تمجيد'];hm&&seen.add(hm.ref.trim())}

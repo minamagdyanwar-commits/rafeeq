@@ -3892,6 +3892,36 @@
               }
       );
     }
+    /* اختيار عشوائي من بين ما يناسب الوقت، مع تخفيف شرط «لا يقصر عن ٤٥٪ من الوقت» تدريجيًا حتى يتوفر k خيارات على الأقل
+       (كان الشرط الصارم في المدد الطويلة يترك خيارًا واحدًا فيتكرر نفس المقطع)، وتجنّب ما استُخدم حديثًا */
+    function zr(t, a, k) {
+      var hi = t.filter(function (x) {
+          return x.w <= 1.35 * a;
+        }),
+        s = [],
+        lo = [0.45, 0.2, 0];
+      for (var q = 0; q < lo.length; q++) {
+        s = hi.filter(function (x) {
+          return x.w >= lo[q] * a;
+        });
+        if (s.length >= k) break;
+      }
+      s.length ||
+        (s = hi.length
+          ? hi
+          : t
+              .slice()
+              .sort(function (x, y) {
+                return x.w - y.w;
+              })
+              .slice(0, 1));
+      var h2 = J(),
+        f2 = s.filter(function (x) {
+          return h2.indexOf(x.id) < 0;
+        });
+      s = f2.length ? f2 : s;
+      return { c: s[Math.floor(Math.random() * s.length)], trim: !1 };
+    }
     function W(t) {
       return (t / 60) * 70;
     }
@@ -4030,7 +4060,14 @@
                 e = o[n].c[i[0] - 1];
               return { id: "ps" + i[0], h: i[0], cat: i[1], w: L(e.join(" ")) };
             }),
-            p = z(c, W(e[r.ps]), !0),
+            /* اختيار عشوائي من مزامير النمط (مع تجنّب ما استُخدم حديثًا)، وتُقتطف آياته على قدر وقت الفقرة بدل حصر الاختيار بما يناسب الوقت (كان يرجّع نفس المزمور) */
+            ph = J(),
+            pf = c.filter(function (x) {
+              return ph.indexOf(x.id) < 0;
+            }),
+            pk = pf.length ? pf : c,
+            pc = pk[Math.floor(Math.random() * pk.length)],
+            p = { c: pc, trim: pc.w > 1.35 * W(e[r.ps]) },
             u = p.c.h,
             l = o[n].c[u - 1],
             g = l.length;
@@ -4068,7 +4105,7 @@
                 var n = t.pa[a];
                 return { id: "pa" + a, i: a, w: L(o[B(n[0])].c[n[1] - 1].slice(n[2] - 1, n[3]).join(" ")) };
               }),
-              b = z(w, W(e[r.pa]));
+              b = zr(w, W(e[r.pa]), 4);
             ((q = t.pa[b.c.i]), V(b.c.id));
           }
           h.it.pa = q;
@@ -4123,7 +4160,7 @@
             var j = Z(t.fs, t.sg || [], f, 3).map(function (a) {
                 return { id: "fs" + a, i: a, w: L(t.fs[a].t) };
               }),
-              C = z(j, 0.35 * W(e[r.ct])),
+              C = zr(j, 0.35 * W(e[r.ct]), 4),
               H = t.fs[C.c.i];
             ((E = { f: H.f, p: H.p, n: H.n, t: H.t }), V(C.c.id));
           }
