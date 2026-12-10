@@ -29,9 +29,10 @@ const walk=async(p,mode,dur)=>{
  for(const mode of ['today','rand','tawba','shukr','ishtiyaq','thiqa','dayiq','shafaa']){
   const w=await walk(p,mode,20);const T=w.map(x=>x.title);const n=T.length;
   say(n>=4,`${mode}: عدد الفقرات ${n}`);
-  say(T.slice(-3).join('|')==='كيرياليسون|قدوس قدوس قدوس|أبانا الذي',`${mode}: الختام كيرياليسون ← قدوس قدوس قدوس ← أبانا الذي (${T.slice(-4).join(' | ')})`);
-  const tr=w[n-2];say(tr&&/قُدُّوسٌ قُدُّوسٌ قُدُّوسٌ رَبُّ الصَّباؤوت/.test(tr.text)&&/مَملوءَتانِ مِن مَجدِكَ وكَرامَتِك/.test(tr.text)&&!/قُدُّوسٌ القَوِيّ/.test(tr.text),`${mode}: نص «قدوس قدوس قدوس رب الصباؤوت» من الأجبية (وليس قدوس الله/القوي) ${tr&&tr.text.slice(0,50)}`);
-  say(w[n-1]&&/أبانا الذي في السَّمَواتِ/.test(w[n-1].text),`${mode}: أبانا الذي بعدها`);
+  say(T.slice(-4).join('|')==='كيرياليسون|قدوس قدوس قدوس|أبانا الذي|صلاة من قلبك',`${mode}: الختام كيرياليسون ← قدوس قدوس قدوس ← أبانا الذي ← صلاة من قلبك (${T.slice(-5).join(' | ')})`);
+  const tr=w[n-3];say(tr&&/قُدُّوسٌ قُدُّوسٌ قُدُّوسٌ رَبُّ الصَّباؤوت/.test(tr.text)&&/مَملوءَتانِ مِن مَجدِكَ وكَرامَتِك/.test(tr.text)&&!/قُدُّوسٌ القَوِيّ/.test(tr.text),`${mode}: نص «قدوس قدوس قدوس رب الصباؤوت» من الأجبية (وليس قدوس الله/القوي) ${tr&&tr.text.slice(0,50)}`);
+  say(w[n-2]&&/أبانا الذي في السَّمَواتِ/.test(w[n-2].text),`${mode}: أبانا الذي بعدها`);
+  say(w[n-1]&&w[n-1].title==='صلاة من قلبك'&&w[n-1].text.length>40,`${mode}: آخر فقرة «صلاة من قلبك» بنص (${w[n-1]&&w[n-1].text.slice(0,40)})`);
   await p.evaluate(()=>{try{document.querySelector('[data-a="exit"]').click()}catch(e){}});await p.waitForTimeout(300)}
  say(!errs.length,`أخطاء ${errs.join('|')}`);await p.close()}
 if(process.argv.includes('--modes')){await b.close();if(srv)srv.close();console.log(fail?`FAIL ${fail}`:'PASS (أنماط)');process.exit(fail?1:0)}
@@ -39,7 +40,7 @@ if(process.argv.includes('--modes')){await b.close();if(srv)srv.close();console.
 for(const d of DES)for(const m of MODES)for(const w of [390,360,768]){
   const {p,errs}=await boot(d,m,w),tag=`${d}/${m}/${w}`;
   const s=await walk(p,'rand',10);const T=s.map(x=>x.title),i=T.indexOf('قدوس قدوس قدوس');
-  say(i>=0&&T[i-1]==='كيرياليسون'&&T[i+1]==='أبانا الذي',`${tag} ترتيب الختام (${T.slice(-3).join('|')})`);
+  say(i>=0&&T[i-1]==='كيرياليسون'&&T[i+1]==='أبانا الذي'&&T[i+2]==='صلاة من قلبك'&&i+2===T.length-1,`${tag} ترتيب الختام (${T.slice(-4).join('|')})`);
   say(!s.some(x=>x.ov),`${tag} بلا تمرير أفقي`);
   /* الفقرة نفسها: النص ظاهر ومقروء (تباين) */
   await p.evaluate(()=>document.querySelector('[data-a="exit"]')&&0);
