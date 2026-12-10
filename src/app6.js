@@ -1584,6 +1584,37 @@
                 s = new Date(),
                 o = t.streak(),
                 c = "";
+              /* أزرار تعليم اليوم تحترم «ترتيب يومك» (الإخفاء والترتيب) كباقي قوائم اليوم */
+              var hourChips = t
+                  .applyDayOrder(
+                    t.GROUPS.map(function (e) {
+                      var a0 = t.hourDone(n, e.id);
+                      return {
+                        id: "h:" + e.id,
+                        h: '<button type="button" class="chip' + (a0 ? " on" : "") + '" data-th="' + e.id + '">' + (a0 ? "✓ " : "") + e.label + "</button>",
+                      };
+                    }),
+                  )
+                  .map(function (x) {
+                    return x.h;
+                  })
+                  .join(""),
+                actChips = (function () {
+                  var L = [
+                    { id: "read", k: "read", d: t.readDone(n), l: "قراءات اليوم" },
+                    { id: "med", k: "med", d: t.medDone(n), l: "التأملات" },
+                    { id: "gd", k: "gd", d: t.gdDone(n), l: "الخلوة الفردية" },
+                    { id: "exam", k: "exam", d: t.examDone(n), l: "محاسبة النفس" },
+                  ];
+                  window.__prog && window.__prog.status && window.__prog.status(n) && L.push({ id: "prog", k: "prog", d: window.__prog.status(n).done, l: "رحلتي" });
+                  t.bplanInfo && t.bplanInfo(n) && L.push({ id: "bplan", k: "bplan", d: t.bpDone(n), l: "خطة الكتاب" });
+                  return t
+                    .applyDayOrder(L)
+                    .map(function (x) {
+                      return '<button type="button" class="chip' + (x.d ? " on" : "") + '" data-tdo="' + x.k + '">' + (x.d ? "✓ " : "") + x.l + "</button>";
+                    })
+                    .join("");
+                })();
               c +=
                 '<div class="u-card"><div class="row-between"><h3 class="u-h3">' +
                 a(t.dayLabel(n)) +
@@ -1591,50 +1622,9 @@
                 '</h3><span class="u-pill">' +
                 (o ? "متتالية " + r(o) + (1 === o ? " يوم" : " أيام") : "ابدأ اليوم") +
                 '</span></div><div class="u-sub">صلواتي اليوم — اضغط لتعليم ما صلّيته</div><div class="chips">' +
-                t.GROUPS.map(function (e) {
-                  var a = t.hourDone(n, e.id);
-                  return (
-                    '<button type="button" class="chip' +
-                    (a ? " on" : "") +
-                    '" data-th="' +
-                    e.id +
-                    '">' +
-                    (a ? "✓ " : "") +
-                    e.label +
-                    "</button>"
-                  );
-                }).join("") +
-                '</div><div class="u-sub">باقي الأنشطة</div><div class="chips"><button type="button" class="chip' +
-                (t.readDone(n) ? " on" : "") +
-                '" data-tdo="read">' +
-                (t.readDone(n) ? "✓ " : "") +
-                'قراءات اليوم</button><button type="button" class="chip' +
-                (t.medDone(n) ? " on" : "") +
-                '" data-tdo="med">' +
-                (t.medDone(n) ? "✓ " : "") +
-                'التأملات</button><button type="button" class="chip' +
-                (t.gdDone(n) ? " on" : "") +
-                '" data-tdo="gd">' +
-                (t.gdDone(n) ? "✓ " : "") +
-                'الخلوة الفردية</button><button type="button" class="chip' +
-                (t.examDone(n) ? " on" : "") +
-                '" data-tdo="exam">' +
-                (t.examDone(n) ? "✓ " : "") +
-                "محاسبة النفس</button>" +
-                (window.__prog && window.__prog.status && window.__prog.status(n)
-                  ? '<button type="button" class="chip' +
-                    (window.__prog.status(n).done ? " on" : "") +
-                    '" data-tdo="prog">' +
-                    (window.__prog.status(n).done ? "✓ " : "") +
-                    "رحلتي</button>"
-                  : "") +
-                (t.bplanInfo && t.bplanInfo(n)
-                  ? '<button type="button" class="chip' +
-                    (t.bpDone(n) ? " on" : "") +
-                    '" data-tdo="bplan">' +
-                    (t.bpDone(n) ? "✓ " : "") +
-                    "خطة الكتاب</button>"
-                  : "") +
+                hourChips +
+                '</div><div class="u-sub">باقي الأنشطة</div><div class="chips">' +
+                actChips +
                 "</div></div>";
               for (var l = t.addDays(s, -s.getDay() - 77), u = "", d = 0; d < 12; d++)
                 for (var v = 0; v < 7; v++) {
