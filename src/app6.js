@@ -7793,7 +7793,9 @@
                   ? "hour:" + (i.groupById(t.id.slice(2)) || { keys: [""] }).keys[0]
                   : "med" === t.id
                     ? "meditation"
-                    : t.id;
+                    : "gd" === t.id
+                      ? "guided"
+                      : t.id;
               return (
                 '<li class="' +
                 (t.done ? "done" : "") +

@@ -1,4 +1,4 @@
-// الخلوة الفردية: ترتيب الختام «كيرياليسون ← قدوس قدوس قدوس ← أبانا الذي» ونص الثلاث تقديسات (قبل أبانا الذي)، لكل أنماط الخلوة،
+// الخلوة الفردية: ترتيب الختام «كيرياليسون ← قدوس قدوس قدوس رب الصباؤوت ← أبانا الذي» ونص تسبحة السارافيم من الأجبية (قبل أبانا الذي)، لكل أنماط الخلوة،
 // وعرض الفقرة على كل التصاميم × الوضعين × ٣٩٠/٣٦٠/٧٦٨. node tools/qa/gdtr.mjs [تصاميم] [dark|light] [--modes]   (FP=130 لحجم الخط)
 const PW=process.env.PW||'/opt/node-tools/node_modules/playwright/index.mjs';
 const { chromium }=await import(PW);
@@ -30,7 +30,7 @@ const walk=async(p,mode,dur)=>{
   const w=await walk(p,mode,20);const T=w.map(x=>x.title);const n=T.length;
   say(n>=4,`${mode}: عدد الفقرات ${n}`);
   say(T.slice(-3).join('|')==='كيرياليسون|قدوس قدوس قدوس|أبانا الذي',`${mode}: الختام كيرياليسون ← قدوس قدوس قدوس ← أبانا الذي (${T.slice(-4).join(' | ')})`);
-  const tr=w[n-2];say(tr&&/قُدُّوسٌ اللهُ/.test(tr.text)&&(tr.text.match(/قُدُّوسٌ القَوِيّ/g)||[]).length===3,`${mode}: نص الثلاث تقديسات ظاهر (٣ مرات) ${tr&&tr.text.slice(0,50)}`);
+  const tr=w[n-2];say(tr&&/قُدُّوسٌ قُدُّوسٌ قُدُّوسٌ رَبُّ الصَّباؤوت/.test(tr.text)&&/مَملوءَتانِ مِن مَجدِكَ وكَرامَتِك/.test(tr.text)&&!/قُدُّوسٌ القَوِيّ/.test(tr.text),`${mode}: نص «قدوس قدوس قدوس رب الصباؤوت» من الأجبية (وليس قدوس الله/القوي) ${tr&&tr.text.slice(0,50)}`);
   say(w[n-1]&&/أبانا الذي في السَّمَواتِ/.test(w[n-1].text),`${mode}: أبانا الذي بعدها`);
   await p.evaluate(()=>{try{document.querySelector('[data-a="exit"]').click()}catch(e){}});await p.waitForTimeout(300)}
  say(!errs.length,`أخطاء ${errs.join('|')}`);await p.close()}
