@@ -114,6 +114,7 @@ try{
  await step('hymlib',()=>__hymLib.open(),500,true);
  await step('hymlib-search',()=>{const i=document.getElementById('hlQ');i.value='سامحني';i.dispatchEvent(new Event('input',{bubbles:true}))},500);
  await step('hymn-ref',()=>{document.getElementById('hlQ').value='';__hymnsUI.open('emsek_ya_rab')},500,true);await p.evaluate(()=>{try{__hymnsUI.close();__hymLib.close()}catch(e){}});
+ await step('hymn-cols',()=>__hymnsUI.open('malek_elmoluk'),500,true);await p.evaluate(()=>{try{__hymnsUI.close()}catch(e){}});
  await step('churchday',()=>__churchDay.open(),700,true);await p.evaluate(()=>{try{__churchDay.close()}catch(e){}});
  await step('bible-ctx',()=>__F.openBible(0,22,1),2000);await p.evaluate(()=>{const e=document.getElementById('chCtx');e&&e.scrollIntoView({block:'center'})});await settle(400);await check('bible-ctx@card');
  await step('bible-ctx2',()=>__F.openBible(39,1,1),1800);await p.evaluate(()=>{const e=document.getElementById('chCtx');e&&e.scrollIntoView({block:'center'})});await settle(400);await check('bible-ctx2@card');
