@@ -31,6 +31,7 @@ export async function crawl(p, step = async () => {}) {
   await p.evaluate(() => { try { __prog.close(); } catch (e) {} });
   await p.evaluate(() => __hymLib.open()); await settle(500); await step('hymlib');
   await p.evaluate(() => { __hymnsUI.open('emsek_ya_rab'); }); await settle(500); await step('hymn-ref');
+  await p.evaluate(() => { __hymnsUI.open('malek_elmoluk'); }); await settle(500); await step('hymn-cols');
   await p.evaluate(() => { try { __hymnsUI.close(); __hymLib.close(); } catch (e) {} });
   await p.evaluate(() => __churchDay.open()); await settle(700); await step('churchday'); await p.evaluate(() => { try { __churchDay.close(); } catch (e) {} });
   await p.evaluate(() => __F.openBible(0, 22, 1)); await settle(1800); await p.evaluate(() => { const e = document.getElementById('chCtx'); e && e.scrollIntoView({ block: 'center' }); }); await settle(300); await step('bible-ctx');
