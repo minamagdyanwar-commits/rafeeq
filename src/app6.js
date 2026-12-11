@@ -163,7 +163,7 @@
         return (
           Array.isArray(n) &&
           n.some(function (n) {
-            return n && n.ts && t.dkey(new Date(n.ts)) === e;
+            return n && n.ts && (n.ed || t.dkey(new Date(n.ts))) === e;
           })
         );
       } catch (t) {
@@ -7793,7 +7793,9 @@
                   ? "hour:" + (i.groupById(t.id.slice(2)) || { keys: [""] }).keys[0]
                   : "med" === t.id
                     ? "meditation"
-                    : t.id;
+                    : "gd" === t.id
+                      ? "guided"
+                      : t.id;
               return (
                 '<li class="' +
                 (t.done ? "done" : "") +
