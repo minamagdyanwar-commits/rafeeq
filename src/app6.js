@@ -130,13 +130,20 @@
       for (var n = 0; n < t.GROUPS.length; n++) if (t.GROUPS[n].id === e) return t.GROUPS[n];
       return null;
     }),
+    /* الساعة تُعلَّم بمعرّف المجموعة (midnight) أو بمفتاحها الخام (nos_layl_1): الاثنان يُعدّان نفس الساعة في كل القوائم والجداول */
     (t.hourDone = function (e, n) {
       var a = t.day(e);
-      return !(!a.h || !a.h[n]);
+      if (!a.h) return !1;
+      if (a.h[n]) return !0;
+      var g = t.groupById(n) || t.groupOf(n);
+      return !(!g || !(a.h[g.id] || g.keys.some(function (k) { return a.h[k]; })));
     }),
     (t.setHour = function (e, n, a) {
-      t.setDay(e, function (t) {
-        ((t.h = t.h || {}), a ? (t.h[n] = 1) : delete t.h[n]);
+      t.setDay(e, function (t0) {
+        t0.h = t0.h || {};
+        if (a) return void (t0.h[n] = 1);
+        var g = t.groupById(n) || t.groupOf(n);
+        (delete t0.h[n], g && (delete t0.h[g.id], g.keys.forEach(function (k) { delete t0.h[k]; })));
       });
     }),
     (t.examHasEntries = function (t) {
@@ -1908,6 +1915,13 @@
                                 return t.gdDone(e) ? 4 : 0;
                               },
                               "guided",
+                            ],
+                            [
+                              "الرحلات",
+                              function (e) {
+                                return RF.act.has(e, "prog") ? 4 : 0;
+                              },
+                              "prog",
                             ],
                             [
                               "محاسبة المساء",

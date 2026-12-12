@@ -598,7 +598,11 @@
     return (bi > 0 && L.unshift(L.splice(bi, 1)[0]), L);
   }
   function bfOn(d, k) {
-    return "bp" === k && e.bpDone ? !!e.bpDone(d) : BFD[k] ? !!(e.day(d) || {})[k] : e.hourDone(d, k);
+    /* نفس مصدر الحقيقة المستخدم في بقية الشاشات: الخلوة من سجلّها، والرحلات من سجل إتمام أيام الرحلات (لا العلامة اليدوية فقط) */
+    if ("bp" === k && e.bpDone) return !!e.bpDone(d);
+    if ("gd" === k && e.gdDone) return !!e.gdDone(d);
+    if ("prog" === k) return !!((e.day(d) || {}).prog || (window.__prog && window.__prog.doneOn && window.__prog.doneOn(d)));
+    return BFD[k] ? !!(e.day(d) || {})[k] : e.hourDone(d, k);
   }
   function bfSet(d, k, on) {
     if ("bp" === k) return void (e.bpSetDay && e.bpSetDay(d, on, function () { bfPaint(); }));
@@ -607,6 +611,8 @@
           on ? (x[k] = 1) : delete x[k];
         })
       : e.setHour(d, k, on);
+    /* لو العلامة جاية من سجل الخلوة/الرحلات نفسه فإلغاؤها من هنا لا يمسحه */
+    !on && bfOn(d, k) && e.toast && e.toast("التعليم ده جاي من سجل " + ("gd" === k ? "الخلوة" : "الرحلة") + " نفسه");
   }
   function bfDays() {
     for (var L = [], i = 0; i < bfN; i++) L.push(e.dkey(e.addDays(new Date(), -i)));

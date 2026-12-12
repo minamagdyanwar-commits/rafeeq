@@ -31,7 +31,7 @@ function UW(p){return !!(p&&p.unit==='محطة')}
 function UD(p){return UW(p)?'المحطة ':'اليوم '}
 function IDS(){return Object.keys(PG())}
 function N(id){return (PG()[id]&&PG()[id].days.length)||40}
-function load(){var v;try{v=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}v=v||{};IDS().forEach(function(i){v[i]=v[i]||{done:{},notes:{}};v[i].done=v[i].done||{};v[i].notes=v[i].notes||{}});return v}
+function load(){var v;try{v=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}v=v||{};IDS().forEach(function(i){v[i]=v[i]||{done:{},notes:{}};v[i].done=v[i].done||{};v[i].notes=v[i].notes||{};v[i].ed=v[i].ed||{}});return v}
 function save(s){try{localStorage.setItem(K,JSON.stringify(s))}catch(e){}if(window.RF&&RF.act)RF.act.changed(F().dkey&&F().dkey(),'prog')}
 var MN=['المحطة الأولى','منتصف الرحلة','قرب القمة','القمة'];
 var MN2=['ربع الرحلة','منتصف الرحلة','ثلاثة أرباع الرحلة','ختام الرحلة'];
@@ -172,10 +172,12 @@ function openDay(d){calib();var p=PG()[active],s=load(),c=cur(s,active),n=N(acti
 function closeDay(){var el=document.getElementById('progDay');if(el)el.classList.remove('on')}
 /* ---------- ربط «يومي» ---------- */
 function activeId(s){var st=started(s).filter(function(i){return !finished(s,i)});var se=st.filter(function(i){return syncDay(i)>0});return se[0]||st[0]||null}
-function doneOn(dk){var s=load(),f=F().dkey;if(!f)return false;for(var i=0,ids=IDS();i<ids.length;i++){for(var k in s[ids[i]].done){try{if(f(new Date(s[ids[i]].done[k]))===dk)return true}catch(e){}}}return false}
+/* يوم الإتمام = «يوم الدخول» وقت الضغط (ed) إن وُجد، وإلا تاريخ الطابع الزمني الفعلي */
+function doneKey(s,id,k){var f=F().dkey;return ((s[id].ed||{})[k])||f(new Date(s[id].done[k]))}
+function doneOn(dk){var s=load(),f=F().dkey;if(!f)return false;for(var i=0,ids=IDS();i<ids.length;i++){for(var k in s[ids[i]].done){try{if(doneKey(s,ids[i],k)===dk)return true}catch(e){}}}return false}
 function doneOnId(id,dk){return doneDayOn(id,dk)>0}
 /* آخر يوم من الرحلة أُتمّ في التاريخ dk (٠ = لا شيء) */
-function doneDayOn(id,dk){var s=load(),f=F().dkey,m=0;if(!f||!s[id])return 0;for(var k in s[id].done){try{if(f(new Date(s[id].done[k]))===dk)m=Math.max(m,+k)}catch(e){}}return m}
+function doneDayOn(id,dk){var s=load(),f=F().dkey,m=0;if(!f||!s[id])return 0;for(var k in s[id].done){try{if(doneKey(s,id,k)===dk)m=Math.max(m,+k)}catch(e){}}return m}
 /* سطر «رحلتي» في ترتيب اليوم: إن أُتمّ يوم من الرحلة اليوم يظهر هذا اليوم مشطوبًا، وإلا يظهر اليوم التالي غير مشطوب */
 /* رحلات اليوم: كل رحلة مفتوحة (بدأتها ولم تنتهِ) + أي رحلة أتممتَ يومًا منها اليوم؛ يكفي إنجاز رحلة واحدة ليُشطب «رحلتي» */
 function todayIds(s,dk){var out=started(s).filter(function(i){return !finished(s,i)||doneDayOn(i,dk)>0});var se=out.filter(function(i){return syncDay(i)>0&&!finished(s,i)});return se.concat(out.filter(function(i){return se.indexOf(i)<0}))}
@@ -224,7 +226,7 @@ document.addEventListener('click',function(e){var t=e.target,b;if(!t.closest)ret
   if(b=t.closest('[data-pgopen]')){var a=b.getAttribute('data-pgopen').split(':');closeDay();closePage();try{F().openBible(+a[0],+a[1],+a[2])}catch(x){}return}
   if(b=t.closest('[data-pgok]')){var d=+b.getAttribute('data-pgok'),s=load(),n=N(active),note=(q('#pdNote')||{}).value;if(note!=null)s[active].notes[d]=note;
     var tt=F().toast;
-    if(s[active].done[d]){delete s[active].done[d]}else{s[active].done[d]=Date.now();
+    if(s[active].done[d]){delete s[active].done[d];delete s[active].ed[d]}else{s[active].done[d]=Date.now();try{s[active].ed[d]=F().dkey()}catch(x){}
       if(cur(s,active)>n)tt&&tt('🏅 أتممتَ «'+PG()[active].short+'» — مبروك الشارة!');else if(mileOf(active,d))tt&&tt('🎉 '+mileOf(active,d)+' — أحسنت!');else tt&&tt(UW(PG()[active])?'✓ المحطة '+ar(d)+' اكتملت':'✓ اليوم '+ar(d)+' اكتمل')}
     save(s);closeDay();render(false);var pe=document.getElementById('progPage');if(pe){var nx=Math.min(n,cur(s,active)),y=pos(nx,Math.min(window.innerWidth,520),n)[1];pe.scrollTo({top:Math.max(0,y-pe.clientHeight*.55),behavior:'smooth'})}
     try{window.__nh&&window.__nh.paint()}catch(x){};return}
