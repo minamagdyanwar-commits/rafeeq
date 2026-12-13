@@ -28,7 +28,7 @@ jobs:
         run: node tools/qa/lint-css.mjs
       - name: سلامة نصوص المزامير (بيانات)
         run: node tools/qa/psalms.mjs --data
-      - name: التقويم: بدايات الأصوام (١٩٠٠–٢٠٩٩) ومطابقة السنكسار
+      - name: "التقويم: بدايات الأصوام (١٩٠٠–٢٠٩٩) ومطابقة السنكسار"
         run: |
           node tools/qa/fasts.mjs
           node tools/qa/fasts-syn.mjs
