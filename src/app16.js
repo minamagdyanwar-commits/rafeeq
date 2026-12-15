@@ -519,7 +519,7 @@
   }
   function dkKhalwa() {
     var st = s(),
-      last = st.thx.slice(0, 3),
+      last = st.thx.slice(),
       open = st.reqs.filter(function (x) {
         return !x.done;
       }),

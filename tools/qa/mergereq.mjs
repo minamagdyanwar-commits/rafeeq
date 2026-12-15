@@ -1,4 +1,4 @@
-// قسم «طلبات» في الصلاة المدمجة (٢ و٣ ساعات) قبل الصلاة الختامية المدمجة بنفس شكل الساعة الفردية، وظهور كل الطلبات المفتوحة كاملة في الخلوة. node tools/qa/mergereq.mjs [designs] [mode]
+// قسم «طلبات» في الصلاة المدمجة (٢ و٣ ساعات) قبل الصلاة الختامية المدمجة بنفس شكل الساعة الفردية، وظهور كل الطلبات المفتوحة وكل الشكر كاملة في الخلوة. node tools/qa/mergereq.mjs [designs] [mode]
 const PW=process.env.PW||'/opt/node-tools/node_modules/playwright/index.mjs';
 const { chromium }=await import(PW);
 import {serve} from './serve.mjs';
@@ -10,7 +10,7 @@ const REQS=['طلبة ١','طلبة ٢','طلبة ٣','طلبة ٤','طلبة ٥
 for(const d of des)for(const mode of MODES)for(const W of [390,360,768]){
   console.log(d,mode,W);
   const p=await b.newPage({viewport:{width:W,height:844}});const errs=[];p.on('pageerror',e=>errs.push(String(e)));
-  await p.addInitScript(([d,m,R])=>{if(sessionStorage.__i)return;sessionStorage.__i='1';localStorage.setItem('rafeeq_v76_design',d);localStorage.setItem('khalwa_settings_v80',JSON.stringify({themeMode:m}));localStorage.setItem('rafeeq_onboarded','1');localStorage.setItem('rafeeq_me_v1',JSON.stringify({reqs:R.map((t,i)=>({id:'r'+i,t,ts:Date.now()-i,done:0})),verses:[],thx:[]}))},[d,mode,REQS]);
+  await p.addInitScript(([d,m,R])=>{if(sessionStorage.__i)return;sessionStorage.__i='1';localStorage.setItem('rafeeq_v76_design',d);localStorage.setItem('khalwa_settings_v80',JSON.stringify({themeMode:m}));localStorage.setItem('rafeeq_onboarded','1');localStorage.setItem('rafeeq_me_v1',JSON.stringify({reqs:R.map((t,i)=>({id:'r'+i,t,ts:Date.now()-i,done:0})),verses:[],thx:R.map((t,i)=>({id:'t'+i,t:'شكر '+t,ts:Date.now()-i*1000}))}))},[d,mode,REQS]);
   await p.goto(BASE+'/index.html');await p.waitForTimeout(1300);
   await p.evaluate(()=>window.__rafeeq.act('pray'));await p.waitForTimeout(700);
   for(const hrs of [['bakr','thalitha'],['bakr','thalitha','sadisa']]){
@@ -34,7 +34,7 @@ for(const d of des)for(const mode of MODES)for(const W of [390,360,768]){
   const n2=await p.evaluate(()=>document.querySelectorAll('#mergedViewArea #v70pray li').length);if(n2!==8)fail('after add '+n2);
   await p.evaluate(()=>document.getElementById('mergedBackBtn').click());
   /* الخلوة: كل الطلبات المفتوحة */
-  const kh=await p.evaluate(()=>{const d=document.createElement('div');d.innerHTML=window.__dkKhalwa();return d.querySelectorAll('[data-v70^="gdans:"]').length});if(kh!==8)fail('khalwa requests '+kh+' (expected 8)');
+  const kh=await p.evaluate(()=>{const d=document.createElement('div');d.innerHTML=window.__dkKhalwa();return [d.querySelectorAll('[data-v70^="gdans:"]').length,d.querySelectorAll('li:not(:has([data-v70]))').length]});if(kh[0]!==8)fail('khalwa requests '+kh[0]+' (expected 8)');if(kh[1]!==7)fail('khalwa thanks '+kh[1]+' (expected 7)');
   if(errs.length)fail('errs '+errs[0]);await p.close();
 }
 await b.close();srv&&srv.close&&srv.close();console.log(bad?`FAIL ${bad}`:'PASS');process.exit(bad?1:0);
