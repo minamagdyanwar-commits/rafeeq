@@ -69,7 +69,7 @@
       new MutationObserver(function () {
         b();
       }).observe(o, { childList: !0 }),
-      ["openingArea", "closingArea", "recurringArea", "partsSectionArea", "introArea", "openingReflectionArea"].forEach(function (e) {
+      ["openingArea", "closingArea", "recurringArea", "partsSectionArea", "introArea", "openingReflectionArea", "mergedViewArea"].forEach(function (e) {
         var t = i(e);
         t && new MutationObserver(y).observe(t, { childList: !0 });
       }),
@@ -346,7 +346,73 @@
       },
     );
   }
+  /* محتوى قسم «طلبات» (يُستخدم في الساعة الفردية وفي الصلاة المدمجة بنفس الشكل) */
+  function reqHtml(numTxt, raw) {
+    var o = u(),
+      l = s().reqs.filter(function (e) {
+        return !e.done;
+      }),
+      c =
+        '<summary><span class="acc-num">' +
+        (numTxt ? (raw ? numTxt : e0(numTxt)) : "") +
+        '</span><span class="acc-title">طلبات<span class="acc-sub">من أجلي ومن أجل من أحب</span></span><span class="acc-caret">▾</span></summary><div class="acc-body"><p>يا رب، أنا ' +
+        (o ? t(o) : "ابنك") +
+        " واقف أمامك، وأضع بين يديك:</p>";
+    l.length
+      ? (c +=
+          '<ul class="v70list">' +
+          l
+            .map(function (e) {
+              return '<li><span class="t">' + t(e.t) + '</span><button type="button" class="ok" data-v70="ans:' + e.id + '">✓ استُجيبت</button></li>';
+            })
+            .join("") +
+          "</ul>")
+      : (c += '<p style="opacity:.7">لسه ما كتبتش طلبات. اكتب أول طلبة هنا وهتظهر في كل صلاة.</p>');
+    return (c += '<div class="v70add"><input id="v70rq" class="u-in" maxlength="160" placeholder="اكتب طلبتك…" aria-label="طلبة جديدة"><button type="button" class="u-btn on" data-v70="rqadd">إضافة</button></div><div class="v70acts"><button type="button" data-v70="reqs">فتح دفتر الشكر</button></div></div>');
+  }
+  /* الصلاة المدمجة (٢ أو ٣ ساعات…): قسم «طلبات» قبل «الصلاة الختامية المدمجة» (وإلا قبل «ختام الصلاة المدمجة») */
+  function mergedReq(mv, r) {
+    var secs = [].slice.call(mv.querySelectorAll("details.merged-section"));
+    if (!secs.length) return;
+    function ti(x) {
+      var q = x.querySelector(".acc-title");
+      return q ? q.textContent : "";
+    }
+    var idx = -1;
+    secs.forEach(function (x, k) {
+      idx < 0 && /^\s*الصلاة الختامية المدمجة/.test(ti(x)) && (idx = k);
+    });
+    idx < 0 &&
+      secs.forEach(function (x, k) {
+        idx < 0 && /^\s*ختام الصلاة المدمجة/.test(ti(x)) && (idx = k);
+      });
+    idx < 0 && (idx = secs.length - 1);
+    var tg = secs[idx];
+    r || (((r = document.createElement("details")).id = "v70pray"), (r.className = "acc-card v70pray"));
+    r.setAttribute("data-v70m", "1");
+    if (r.nextElementSibling !== tg || r.parentNode !== tg.parentNode) {
+      tg.parentNode.insertBefore(r, tg);
+      var nm = tg.querySelector(".acc-num"),
+        base = nm ? nm.textContent.trim() : "";
+      r.setAttribute("data-v70num", base);
+      /* ترقيم أقسام الدمج بأرقام لاتينية (كما هي)؛ «طلبات» تأخذ رقم الختام وما بعدها يزيد ١ بنفس نمط أرقامه */
+      secs.slice(idx).forEach(function (x) {
+        var n2 = x.querySelector(".acc-num"),
+          tx = n2 ? n2.textContent.trim() : "";
+        if (n2 && !x.getAttribute("data-v70n") && /^[٠-٩0-9]+$/.test(tx)) {
+          var v = +tx.replace(/[٠-٩]/g, function (c) {
+            return c.charCodeAt(0) - 1632;
+          });
+          n2.textContent = /[٠-٩]/.test(tx) ? e.ard(v + 1) : String(v + 1);
+          x.setAttribute("data-v70n", "1");
+        }
+      });
+    }
+    g(r, reqHtml(r.getAttribute("data-v70num") || "", 1));
+  }
   function y() {
+    var mv = i("mergedViewArea");
+    if (mv && mv.querySelector(".merged-view")) return void mergedReq(mv, i("v70pray"));
     var e = i("closingArea");
     if (e) {
       var n = !!(e.firstElementChild || (i("openingArea") && i("openingArea").firstElementChild)),
@@ -356,39 +422,9 @@
           (((r = document.createElement("details")).id = "v70pray"),
           (r.className = "acc-card v70pray"),
           e.parentNode.insertBefore(r, e));
-        var o = u(),
-          l = s().reqs.filter(function (e) {
-            return !e.done;
-          }),
-          pn = e.querySelector(".acc-num"),
-          num = pn ? pn.textContent.trim() : "",
-          c =
-            '<summary><span class="acc-num">' +
-            (num ? e0(num) : "") +
-            '</span><span class="acc-title">طلبات<span class="acc-sub">من أجلي ومن أجل من أحب</span></span><span class="acc-caret">▾</span></summary><div class="acc-body"><p>يا رب، أنا ' +
-            (o ? t(o) : "ابنك") +
-            " واقف أمامك، وأضع بين يديك:</p>";
-        l.length
-          ? (c +=
-              '<ul class="v70list">' +
-              l
-                .map(function (e) {
-                  return (
-                    '<li><span class="t">' +
-                    t(e.t) +
-                    '</span><button type="button" class="ok" data-v70="ans:' +
-                    e.id +
-                    '">✓ استُجيبت</button></li>'
-                  );
-                })
-                .join("") +
-              "</ul>")
-          : (c += '<p style="opacity:.7">لسه ما كتبتش طلبات. اكتب أول طلبة هنا وهتظهر في كل صلاة.</p>');
-        g(
-          r,
-          (c +=
-            '<div class="v70add"><input id="v70rq" class="u-in" maxlength="160" placeholder="اكتب طلبتك…" aria-label="طلبة جديدة"><button type="button" class="u-btn on" data-v70="rqadd">إضافة</button></div><div class="v70acts"><button type="button" data-v70="reqs">فتح دفتر الشكر</button></div></div>'),
-        );
+        r.removeAttribute("data-v70m");
+        var pn = e.querySelector(".acc-num");
+        g(r, reqHtml(pn ? pn.textContent.trim() : ""));
       } else r && r.remove();
     }
     ord();
@@ -483,12 +519,10 @@
   }
   function dkKhalwa() {
     var st = s(),
-      last = st.thx.slice(0, 3),
-      open = st.reqs
-        .filter(function (x) {
-          return !x.done;
-        })
-        .slice(0, 4),
+      last = st.thx.slice(),
+      open = st.reqs.filter(function (x) {
+        return !x.done;
+      }),
       h = "";
     (last.length &&
       (h +=
