@@ -7854,13 +7854,63 @@ window.__scrHtml = function (o) {
         { hourKeys: e, sections: f, builtAt: Date.now() }
       );
     }
+    /* «دمج اليوم»: صلوات اليوم من باكر إلى النوم في صلاة واحدة بالترتيب:
+       باكر: المقدمة كاملة، مزمور واحد، الإنجيل، القطع، (تسبحة الملائكة) كيرياليسون وقدوس قدوس قدوس وأبانا الذي، التحليل
+       الثالثة/السادسة/التاسعة/الغروب: مزمور، إنجيل، قطع، كيرياليسون وقدوس قدوس قدوس وأبانا الذي، التحليل
+       النوم: مزمور، إنجيل، قطع، ثم ختام النوم كاملًا (تفضّل يا رب، قانون الإيمان، كيرياليسون، قدوس قدوس قدوس، أبانا الذي، التحليل، ختام الصلاة) */
+    function Td() {
+      const hrs = ["bakr", "thalitha", "sadisa", "tasi3a", "ghouroub", "noum"],
+        f = [],
+        add = (title, sub, items, tags, hk) => {
+          items = (items || []).filter(Boolean);
+          items.length && f.push({ title: title, sub: sub, items: items, tags: tags && tags.length === items.length ? tags : items.map((e) => e.title), hourKey: hk });
+        },
+        tl = (H, n) => (0 === n ? "تحليل " : "تحليل آخر ") + H.label;
+      hrs.forEach((k) => {
+        const H = y[k],
+          P = H.parts,
+          lab = H.label;
+        if ("bakr" === k) {
+          const op = m().concat(y.bakr.specialOpening || []);
+          add("مقدمة باكر كاملة", "الصلاة الربانية، صلاة الشكر، المزمور الخمسون، ثم دعوة السجود وقراءة رسولية وإقرار إيماني", op, op.map((e) => e.title), k);
+        }
+        const ps = P.psalm.items;
+        add("مزمور " + lab, "مزمور مختار عشوائيًا من مزامير الساعة", [ps[Math.floor(Math.random() * ps.length)]], ["مزمور " + lab], k);
+        add("إنجيل " + lab, "", P.gospel.items, P.gospel.items.map(() => "إنجيل " + lab), k);
+        const q = P.qeta.items;
+        add((q.length > 1 ? "قطع " : "قطعة ") + lab, "", q, q.map((e, i) => "قطعة " + (q.length > 1 ? RF.ar(i + 1) + " — " : "") + lab), k);
+        if ("noum" === k) {
+          const ids = ["cl_tafaddal", "cl_creed_intro", "cl_creed", "cl_kyrie41", "cl_sanctus", "cl_abana"],
+            it = ids.map(_).concat(P.tahleel.items, [_("cl_ekhtam")]),
+            tg = ids.map((i) => (_(i) || {}).title).concat(P.tahleel.items.map((e, n) => tl(H, n)), ["ختام الصلاة"]);
+          add("ختام الصلاة المدمجة — ختام النوم كاملًا", "تفضّل يا رب، مقدمة قانون الإيمان، قانون الإيمان، كيرياليسون، قدوس قدوس قدوس، أبانا الذي، التحليل، ارحمنا يا الله", it, tg, k);
+        } else {
+          const ids = ("bakr" === k ? ["cl_angels"] : []).concat(["cl_kyrie41", "cl_sanctus", "cl_abana"]);
+          add("ختام " + lab, ("bakr" === k ? "تسبحة الملائكة، " : "") + "كيرياليسون، قدوس قدوس قدوس، أبانا الذي", ids.map(_), ids.map((i) => (_(i) || {}).title), k);
+          add("تحليل " + lab, "", P.tahleel.items, P.tahleel.items.map((e, n) => tl(H, n)), k);
+        }
+      });
+      f.forEach((t, a) => {
+        if (t.items && t.items.length > 1) {
+          const s = {};
+          (t.items.forEach((e, a) => {
+            s["p" + a] = { label: (t.tags && t.tags[a]) || e.title, items: [e] };
+          }),
+            (t.type = "parts"),
+            (t.prefix = "md_" + a),
+            (t.parts = s),
+            delete t.items);
+        }
+      });
+      return { hourKeys: hrs, day: !0, sections: f, builtAt: Date.now() };
+    }
     function S() {
       const e = document.getElementById("mergedViewArea");
       if (!e) return;
       if (!h.mergedContent) return void (e.innerHTML = "");
       const t = h.mergedContent,
         a = t.hourKeys.map((e) => y[e]);
-      let s = `\n    <div class="merged-view">\n      <div class="merged-view-head">\n        <button class="merged-back-btn" id="mergedBackBtn"><i class=chv>›</i> رجوع</button>\n        <div class="merged-view-title">\n          <span class="merged-view-tag">${3 === t.hourKeys.length ? "دمج ٣ صلوات متتالية" : "دمج صلاتين متتاليتين"}</span>\n          <h2>${a.map((e) => e.label).join(" + ")}</h2>\n        </div>\n      </div>\n      <button type="button" class="merged-drive-btn" id="mergedDriveBtn">🚗 وضع القيادة — اقرأ لي هذا الدمج بالترتيب الظاهر</button>\n      <p class="merged-view-note">ترتيب مُقترح لدمج الساعات المتتالية عند ضيق الوقت؛ في دمج ثلاث صلوات تُعرض البنود بالتتابع كما تُصلّى. تقدر تدمج ساعات تانية في أي وقت من قائمة الساعات.</p>\n  `;
+      let s = `\n    <div class="merged-view">\n      <div class="merged-view-head">\n        <button class="merged-back-btn" id="mergedBackBtn"><i class=chv>›</i> رجوع</button>\n        <div class="merged-view-title">\n          <span class="merged-view-tag">${t.day ? "دمج اليوم" : 3 === t.hourKeys.length ? "دمج ٣ صلوات متتالية" : "دمج صلاتين متتاليتين"}</span>\n          <h2>${t.day ? "صلوات اليوم: باكر إلى النوم" : a.map((e) => e.label).join(" + ")}</h2>\n        </div>\n      </div>\n      <button type="button" class="merged-drive-btn" id="mergedDriveBtn">🚗 وضع القيادة — اقرأ لي هذا الدمج بالترتيب الظاهر</button>\n      <p class="merged-view-note">${t.day ? "صلوات اليوم كلها بالترتيب: باكر (بمقدمتها كاملة)، ثم الثالثة والسادسة والتاسعة والغروب، وتنتهي بالنوم وختامه كاملًا. في كل ساعة مزمور واحد يُختار عشوائيًا." : "ترتيب مُقترح لدمج الساعات المتتالية عند ضيق الوقت؛ في دمج ثلاث صلوات تُعرض البنود بالتتابع كما تُصلّى. تقدر تدمج ساعات تانية في أي وقت من قائمة الساعات."}</p>\n  `;
       (t.sections.forEach((e, t) => {
         const a =
           "parts" === e.type
@@ -13505,6 +13555,22 @@ window.__scrHtml = function (o) {
         if (h.mergeChecked.length < 2 || h.mergeChecked.length > 3) return;
         const e = [...h.mergeChecked].sort((e, t) => s.indexOf(e) - s.indexOf(t));
         ((h.mergedContent = T(e)),
+          (h.mergedPair = e),
+          (h.mergedPartSel = {}),
+          (h.mergedClosingIdx = 0),
+          (h.hour = null),
+          (h.part = null),
+          (h.pbBankOpen = !1),
+          (h.mergeChecked = []),
+          k(),
+          Ie(),
+          window.scrollTo({ top: 0, behavior: "smooth" }));
+      });
+    const Kd = document.getElementById("hoursDayGo");
+    Kd &&
+      Kd.addEventListener("click", () => {
+        const e = ["bakr", "thalitha", "sadisa", "tasi3a", "ghouroub", "noum"];
+        ((h.mergedContent = Td()),
           (h.mergedPair = e),
           (h.mergedPartSel = {}),
           (h.mergedClosingIdx = 0),
