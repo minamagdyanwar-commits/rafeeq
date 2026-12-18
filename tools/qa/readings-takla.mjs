@@ -20,7 +20,7 @@ function page(rel) {
 function text(buf) {
   let t; try { t = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch { t = new TextDecoder('windows-1256').decode(buf); }
   t = t.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, '').replace(/<br\s*\/?>|<\/p>|<\/div>|<\/li>|<\/tr>|<\/h\d>/g, '\n').replace(/<\/t[dh]>/g, ' | ').replace(/<[^>]+>/g, ' ');
-  return t.replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/[ \t]+/g, ' ');
+  return t.replace(/&nbsp;/g, ' ').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/[ \t]+/g, ' ');
 }
 /* سلاسل أرقام كل مرجع: مجموعة مرتّبة من الأرقام (تجاهل الترتيب) + رمز السفر */
 const BK = { 'مز': 'مز', 'مت': 'مت', 'مر': 'مر', 'لو': 'لو', 'يو': 'يو', 'أع': 'أع', 'رو': 'رو', 'غل': 'غل', 'أف': 'أف', 'في': 'في', 'كو': 'كو', 'عب': 'عب', 'يع': 'يع', 'رؤ': 'رؤ', 'تي': 'تي', 'فل': 'فل', 'تس': 'تس', 'يهو': 'يهو' };
@@ -70,6 +70,28 @@ function cmpSets(label, mine, hr, extra) {
   A.filter(x => !tk.includes(x[1])).forEach(x => note(`✗ ${label} ${x[0]}: التطبيق «${x[2]}» غير موجود عند St Takla${extra}`));
   T.filter(x => !ak.includes(x[0])).forEach(x => note(`✗ ${label}: St Takla «${x[1]}» غير موجود في التطبيق${extra}`));
 }
+
+/* ---- المزامير: نص مزمور كل قراءة مقابل نص مزموره في صفحة St Takla (العشية/باكر/إنجيل القداس) ---- */
+const PSL = [], normW = x => x.replace(/[ً-ْٰـ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[^ء-ي\s]/g, ' ').replace(/\s+/g, ' ').trim();
+function pageSalms(t) {
+  const out = {};
+  for (const m of t.matchAll(/مزمور\s+(العشية|باكر|إنجيل القداس|القداس)[^\[\n]{0,20}\[([^\]]+)\][^\n]*\n[\s\S]{0,200}?["“]\s*([^"”]{15,1500}?)\s*["”]/g)) {
+    const k = m[1] === 'العشية' ? 'oshia' : m[1] === 'باكر' ? 'bakr' : 'liturgy';
+    if (!out[k]) out[k] = { ref: m[2], text: m[3].replace(/\s+/g, ' ') };
+  }
+  return out;
+}
+function cmpPsalm(label, a, sl) {
+  ['oshia', 'bakr', 'liturgy'].forEach(k => {
+    const r = a[k]; if (!r || !r.psalm || !sl[k]) return;
+    const A = normW(r.psalm).split(' ').filter(Boolean), Bw = normW(sl[k].text).split(' ').filter(Boolean), sa = new Set(A), sb = new Set(Bw);
+    const inter = [...sa].filter(x => sb.has(x)).length, dice = 2 * inter / (sa.size + sb.size || 1);
+    const nums = x => { const t = String(x).replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/(\d+)\s*[-–]\s*(\d+)/g, (m0, a1, b1) => { const A = +a1, B = +b1; return B >= A && B - A < 60 ? Array.from({ length: B - A + 1 }, (_, i) => A + i).join(' ') : m0; }); return (t.match(/\d+/g) || []).map(Number); },
+      key2 = a => a.slice().sort((p, q) => p - q).join(','),
+      refEq2 = (appRef, stRef) => { const A = nums(appRef), S = nums(stRef), ks = key2(S); if (key2(A) === ks) return true; for (const d of [-1, 1]) { const B = A.slice(); B[0] += d; if (key2(B) === ks) return true; } return false; };
+      PSL.push({ label: label + ' ' + k, refEq: refEq2(r.psalmRef, sl[k].ref), dice, appT: r.psalm.replace(/[\u064B-\u0652]/g, ''), stT: sl[k].text, app: r.psalmRef, st: sl[k].ref, onlyApp: [...sa].filter(x => !sb.has(x)).slice(0, 12), onlySt: [...sb].filter(x => !sa.has(x)).slice(0, 12) });
+  });
+}
 let nDay = 0, nSun = 0, nCmp = 0, skip = 0;
 /* ---- الأيام (الاثنين–السبت): جدول «تُقرأ قراءات» + صفحة اليوم الأصلية ---- */
 const own = {};
@@ -88,6 +110,7 @@ for (let m = 1; m <= 13; m++) {
     const hr = headerRefs(text(sb)); if (!hr) { skip++; continue; }
     const mine = refKeys(a.r);
     cmpSets(`${d} ${MN[m - 1]}`, mine, hr, ` (${srcPage})`);
+    cmpPsalm(`${d} ${MN[m - 1]}`, a.r, pageSalms(text(sb)));
   }
 }
 /* ---- الآحاد ---- */
@@ -98,6 +121,17 @@ for (const [kk, a] of Object.entries(app.suns)) {
   if (!sb) { skip++; continue; }
   const hr = headerRefs(text(sb)); if (!hr) { skip++; continue; }
   nSun++; cmpSets(`الأحد ${ow} من ${mn}`, refKeys(a.r), hr, '');
+  cmpPsalm(`الأحد ${ow} من ${mn}`, a.r, pageSalms(text(sb)));
+}
+if (process.argv.includes('--psalms')) {
+  PSL.sort((x, y) => x.dice - y.dice);
+  console.log(`مزامير قُورنت: ${PSL.length} · تشابه ≥٠٫٩: ${PSL.filter(x => x.dice >= .9).length} · ٠٫٦–٠٫٩: ${PSL.filter(x => x.dice >= .6 && x.dice < .9).length} · <٠٫٦: ${PSL.filter(x => x.dice < .6).length}`);
+  console.log(`مراجع المزامير: متطابقة الأرقام ${PSL.filter(x => x.refEq).length} · مختلفة ${PSL.filter(x => !x.refEq).length}`);
+  if (process.argv.includes('--refs')) { PSL.filter(x => !x.refEq).forEach(x => console.log(`✗ ${x.label}: التطبيق «${x.app}» ↔ St Takla «${x.st}»`)); process.exit(0); }
+  const SH = process.argv.indexOf('--show') > 0 ? process.argv[process.argv.indexOf('--show') + 1] : '';
+  if (SH) { PSL.filter(x => x.label.includes(SH)).forEach(x => console.log(`[${x.label}] ${x.dice.toFixed(2)}\n  APP (${x.app}): ${x.appT}\n  ST  (${x.st}): ${x.stT}`)); process.exit(0); }
+  PSL.filter(x => x.dice < .9).forEach(x => console.log(`${x.dice.toFixed(2)} ${x.label}: التطبيق «${x.app}» ↔ St Takla «${x.st}» | فقط في التطبيق: ${x.onlyApp.join(' ')} | فقط عند St Takla: ${x.onlySt.join(' ')}`));
+  process.exit(0);
 }
 console.log(out.join('\n'));
 console.log(`\nقُورن ${nDay} يومًا و${nSun} أحدًا (${nCmp} مرجعًا) · تعذّر مقارنة ${skip} يومًا/أحدًا (لا صفحة مقابلة في الموقع) · اختلافات: ${out.filter(x => x.startsWith('✗')).length}`);
