@@ -7854,13 +7854,72 @@ window.__scrHtml = function (o) {
         { hourKeys: e, sections: f, builtAt: Date.now() }
       );
     }
+    /* «دمج اليوم»: كل صلاة زر واحد، وبداخله بنودها ورا بعض (تنقّل بالسحب أو بأزرار البنود):
+       مقدمة الصلاة (باكر) ← صلاة باكر ← ختام باكر ← الثالثة ← السادسة ← التاسعة ← الغروب ← النوم ← ختام النوم ←
+       الخدمة الأولى ← الثانية ← الثالثة (نصف الليل) ← ارحمنا يا الله ← الصلاة الارتجالية */
+    function Td() {
+      const f = [],
+        A = (id) => _(id),
+        ps = (k) => {
+          const it = y[k].parts.psalm.items;
+          return it[Math.floor(Math.random() * it.length)];
+        },
+        sec = (title, sub, hk, list) => {
+          list = list.filter((x) => x && x.it);
+          if (!list.length) return;
+          const parts = {};
+          (list.forEach((x, i) => {
+            parts["p" + i] = { label: x.tag, items: [x.it] };
+          }),
+            f.push({ title: title, sub: sub, type: "parts", prefix: "md_" + f.length, hourKey: hk, parts: parts }));
+        },
+        hourItems = (k, withClose) => {
+          const H = y[k],
+            P = H.parts,
+            q = P.qeta.items,
+            L = [{ tag: "مزمور", it: ps(k) }];
+          (P.gospel.items.forEach((g) => L.push({ tag: "إنجيل", it: g })),
+            q.forEach((x, i) => L.push({ tag: "قطعة" + (q.length > 1 ? " " + RF.ar(i + 1) : ""), it: x })));
+          if (withClose) {
+            L.push({ tag: "كيرياليسون", it: A("cl_kyrie41") }, { tag: "قدوس قدوس قدوس", it: A("cl_sanctus") }, { tag: "أبانا الذي", it: A("cl_abana") });
+            P.tahleel.items.forEach((x, i) => L.push({ tag: i ? "تحليل آخر" : "تحليل", it: x }));
+          }
+          return L;
+        },
+        SUB = "مزمور · إنجيل · قطع · كيرياليسون · قدوس قدوس قدوس · أبانا الذي · تحليل";
+      /* باكر: المقدمة وحدها، ثم الصلاة، ثم ختامها */
+      const op = m().concat(y.bakr.specialOpening || []);
+      sec("مقدمة الصلاة", "الصلاة الربانية، صلاة الشكر، المزمور الخمسون، دعوة السجود، القراءة الرسولية، الإقرار الإيماني", "bakr", op.map((e) => ({ tag: e.title, it: e })));
+      sec("صلاة باكر", "مزمور · إنجيل · قطع", "bakr", hourItems("bakr", false));
+      const bk = [{ tag: "تسبحة الملائكة", it: A("cl_angels") }, { tag: "كيرياليسون", it: A("cl_kyrie41") }, { tag: "قدوس قدوس قدوس", it: A("cl_sanctus") }, { tag: "أبانا الذي", it: A("cl_abana") }];
+      y.bakr.parts.tahleel.items.forEach((x, i) => bk.push({ tag: i ? "تحليل آخر" : "تحليل", it: x }));
+      sec("ختام باكر", "تسبحة الملائكة · كيرياليسون · قدوس قدوس قدوس · أبانا الذي · تحليل", "bakr", bk);
+      ["thalitha", "sadisa", "tasi3a", "ghouroub"].forEach((k) => sec("صلاة " + y[k].label, SUB, k, hourItems(k, true)));
+      /* النوم ثم ختامه كاملًا */
+      sec("صلاة النوم", "مزمور · إنجيل · قطع", "noum", hourItems("noum", false));
+      const nm = [{ tag: "تفضّل يا رب", it: A("cl_tafaddal") }, { tag: "مقدمة قانون الإيمان", it: A("cl_creed_intro") }, { tag: "قانون الإيمان", it: A("cl_creed") }, { tag: "كيرياليسون", it: A("cl_kyrie41") }, { tag: "قدوس قدوس قدوس", it: A("cl_sanctus") }, { tag: "أبانا الذي", it: A("cl_abana") }];
+      y.noum.parts.tahleel.items.forEach((x, i) => nm.push({ tag: i ? "تحليل آخر" : "تحليل", it: x }));
+      sec("ختام النوم", "تفضّل يا رب · قانون الإيمان · كيرياليسون · قدوس قدوس قدوس · أبانا الذي · تحليل", "noum", nm);
+      /* خدمات نصف الليل الثلاث */
+      ["nos_layl_1", "nos_layl_2", "nos_layl_3"].forEach((k) => sec(y[k].label.replace("نصف الليل — ", ""), SUB, k, hourItems(k, true)));
+      const ek = A("cl_ekhtam");
+      ek && f.push({ title: "ارحمنا يا الله ثم ارحمنا", sub: ek.subtitle || "", hourKey: "nos_layl_3", items: [ek], tags: [ek.title] });
+      f.push({
+        title: "الصلاة الارتجالية",
+        sub: "كلّم الله بكلامك أنت",
+        hourKey: "noum",
+        items: [{ id: "improv", title: "الصلاة الارتجالية", subtitle: "بكلماتك أنت", ref: "وقت مفتوح للصلاة من قلبك", text: ["قف أمام الله كما أنت، وكلّمه بكلامك البسيط.", "اشكره على ما أعطاه لك اليوم، واعترف له بما تعبك، واطلب منه لنفسك ولمن تحب. لا تحتاج لألفاظ كبيرة؛ هو يسمعك.", "وإن لم تجد كلمات، قل: «يا رب ارحم»، وهو يفهم قلبك. ثم اختم بالصلاة التي تحب."], meditation: [], footnotes: [] }],
+        tags: ["الصلاة الارتجالية"],
+      });
+      return { hourKeys: ["bakr", "thalitha", "sadisa", "tasi3a", "ghouroub", "noum", "nos_layl_1", "nos_layl_2", "nos_layl_3"], day: !0, sections: f, builtAt: Date.now() };
+    }
     function S() {
       const e = document.getElementById("mergedViewArea");
       if (!e) return;
       if (!h.mergedContent) return void (e.innerHTML = "");
       const t = h.mergedContent,
         a = t.hourKeys.map((e) => y[e]);
-      let s = `\n    <div class="merged-view">\n      <div class="merged-view-head">\n        <button class="merged-back-btn" id="mergedBackBtn"><i class=chv>›</i> رجوع</button>\n        <div class="merged-view-title">\n          <span class="merged-view-tag">${3 === t.hourKeys.length ? "دمج ٣ صلوات متتالية" : "دمج صلاتين متتاليتين"}</span>\n          <h2>${a.map((e) => e.label).join(" + ")}</h2>\n        </div>\n      </div>\n      <button type="button" class="merged-drive-btn" id="mergedDriveBtn">🚗 وضع القيادة — اقرأ لي هذا الدمج بالترتيب الظاهر</button>\n      <p class="merged-view-note">ترتيب مُقترح لدمج الساعات المتتالية عند ضيق الوقت؛ في دمج ثلاث صلوات تُعرض البنود بالتتابع كما تُصلّى. تقدر تدمج ساعات تانية في أي وقت من قائمة الساعات.</p>\n  `;
+      let s = `\n    <div class="merged-view">\n      <div class="merged-view-head">\n        <button class="merged-back-btn" id="mergedBackBtn"><i class=chv>›</i> رجوع</button>\n        <div class="merged-view-title">\n          <span class="merged-view-tag">${t.day ? "دمج اليوم" : 3 === t.hourKeys.length ? "دمج ٣ صلوات متتالية" : "دمج صلاتين متتاليتين"}</span>\n          <h2>${t.day ? "صلوات اليوم كلها" : a.map((e) => e.label).join(" + ")}</h2>\n        </div>\n      </div>\n      <button type="button" class="merged-drive-btn" id="mergedDriveBtn">🚗 وضع القيادة — اقرأ لي هذا الدمج بالترتيب الظاهر</button>\n      <p class="merged-view-note">${t.day ? "صلوات اليوم كلها بالترتيب: مقدمة الصلاة، باكر وختامها، الثالثة والسادسة والتاسعة والغروب، النوم وختامه، خدمات نصف الليل الثلاث، ثم الصلاة الارتجالية. كل صلاة زر واحد؛ افتحه وتنقّل بين بنوده بالسحب يمينًا ويسارًا أو بأزرار البنود. في كل صلاة مزمور واحد يُختار عشوائيًا." : "ترتيب مُقترح لدمج الساعات المتتالية عند ضيق الوقت؛ في دمج ثلاث صلوات تُعرض البنود بالتتابع كما تُصلّى. تقدر تدمج ساعات تانية في أي وقت من قائمة الساعات."}</p>\n  `;
       (t.sections.forEach((e, t) => {
         const a =
           "parts" === e.type
@@ -13505,6 +13564,22 @@ window.__scrHtml = function (o) {
         if (h.mergeChecked.length < 2 || h.mergeChecked.length > 3) return;
         const e = [...h.mergeChecked].sort((e, t) => s.indexOf(e) - s.indexOf(t));
         ((h.mergedContent = T(e)),
+          (h.mergedPair = e),
+          (h.mergedPartSel = {}),
+          (h.mergedClosingIdx = 0),
+          (h.hour = null),
+          (h.part = null),
+          (h.pbBankOpen = !1),
+          (h.mergeChecked = []),
+          k(),
+          Ie(),
+          window.scrollTo({ top: 0, behavior: "smooth" }));
+      });
+    const Kd = document.getElementById("hoursDayGo");
+    Kd &&
+      Kd.addEventListener("click", () => {
+        const e = ["bakr", "thalitha", "sadisa", "tasi3a", "ghouroub", "noum", "nos_layl_1", "nos_layl_2", "nos_layl_3"];
+        ((h.mergedContent = Td()),
           (h.mergedPair = e),
           (h.mergedPartSel = {}),
           (h.mergedClosingIdx = 0),

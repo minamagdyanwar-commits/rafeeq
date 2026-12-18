@@ -380,7 +380,7 @@
     }
     var idx = -1;
     secs.forEach(function (x, k) {
-      idx < 0 && /^\s*الصلاة الختامية المدمجة/.test(ti(x)) && (idx = k);
+      idx < 0 && /^\s*(الصلاة الارتجالية|الصلاة الختامية المدمجة)/.test(ti(x)) && (idx = k);
     });
     idx < 0 &&
       secs.forEach(function (x, k) {
