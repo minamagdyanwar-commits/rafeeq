@@ -6,7 +6,6 @@ const PORT=+process.env.PORT||8777;const srv=process.env.BASE?null:await serve(P
 const b=await chromium.launch({executablePath:process.env.CHROME||'/opt/pw-browsers/chromium'});
 const DES=['bearer','church','classic','cross','crown','glory','holy','lamp','qalaya','royal','shroud'];const MODES=process.argv[3]?[process.argv[3]]:['dark','light'];
 const des=process.argv[2]?process.argv[2].split(','):DES;let bad=0;const fail=m=>{bad++;console.log('  ✗',m)};
-const HRS=['باكر','الثالثة','السادسة','التاسعة','الغروب','النوم'];
 for(const d of des)for(const mode of MODES)for(const W of [390,360,768]){
   console.log(d,mode,W);
   const p=await b.newPage({viewport:{width:W,height:844}});const errs=[];p.on('pageerror',e=>errs.push(String(e)));
@@ -17,25 +16,23 @@ for(const d of des)for(const mode of MODES)for(const W of [390,360,768]){
   const vis=await p.evaluate(()=>{const e=document.getElementById('hoursDayGo');if(!e)return null;const r=e.getBoundingClientRect();return {w:r.width,h:r.height,inView:r.right<=innerWidth+1&&r.left>=-1}});
   if(!vis||!vis.w)fail('day button not visible '+JSON.stringify(vis));else if(!vis.inView)fail('day button off-screen');
   await p.evaluate(()=>document.getElementById('hoursDayGo').click());await p.waitForTimeout(1000);
-  const r=await p.evaluate(()=>{const mv=document.getElementById('mergedViewArea');const secs=[...mv.querySelectorAll('details.merged-section')];const t=x=>((x.querySelector('.acc-title')||{}).textContent||'').trim();const st=__k.getState();const tag=(mv.querySelector('.merged-view-tag')||{}).textContent;const c=st.mergedContent;
-    const parts=secs.map(x=>x.querySelectorAll('.part-btn,.sub-chip,.opening-chip').length);
-    return {titles:secs.map(t),tag,day:!!(c&&c.day),pair:st.mergedPair,ov:document.documentElement.scrollWidth>document.documentElement.clientWidth+1,req:!!mv.querySelector('#v70pray'),reqNext:(()=>{const q=mv.querySelector('#v70pray');return q&&q.nextElementSibling?t(q.nextElementSibling):''})(),n:secs.length,parts,drive:(()=>{try{return 1}catch(e){return 0}})()}});
+  const r=await p.evaluate(()=>{const mv=document.getElementById('mergedViewArea');const secs=[...mv.querySelectorAll('details.merged-section')];const t=x=>((x.querySelector('.acc-title')||{}).firstChild||{}).textContent||'';const st=__k.getState();const c=st.mergedContent;
+    return {titles:secs.map(t).map(x=>x.trim()),tag:(mv.querySelector('.merged-view-tag')||{}).textContent,day:!!(c&&c.day),pair:st.mergedPair,ov:document.documentElement.scrollWidth>document.documentElement.clientWidth+1,reqNext:(()=>{const q=mv.querySelector('#v70pray');return q&&q.nextElementSibling?t(q.nextElementSibling).trim():''})(),parts:secs.map(x=>x.querySelectorAll('.part-btn').length),req:!!mv.querySelector('#v70pray')}});
+  const EXP=['مقدمة الصلاة','صلاة باكر','ختام باكر','صلاة الثالثة','صلاة السادسة','صلاة التاسعة','صلاة الغروب','صلاة النوم','ختام النوم','الخدمة الأولى','الخدمة الثانية','الخدمة الثالثة','ارحمنا يا الله ثم ارحمنا','الصلاة الارتجالية'];
+  if(JSON.stringify(r.titles)!==JSON.stringify(EXP))fail('order '+JSON.stringify(r.titles));
   if(!r.day||r.tag!=='دمج اليوم')fail('not day mode '+r.tag);
-  if(r.pair.join()!=='bakr,thalitha,sadisa,tasi3a,ghouroub,noum')fail('pair '+r.pair);
-  const T=r.titles.map(x=>x.replace(/^\d+|^[٠-٩]+/,'').replace(/\s+/g,' ').trim());
-  const want=['مقدمة باكر كاملة','مزمور باكر','إنجيل باكر','قطع باكر','ختام باكر','تحليل باكر'];
-  HRS.slice(1,5).forEach(h=>want.push('مزمور '+h,'إنجيل '+h,'قطع '+h,'ختام '+h,'تحليل '+h));
-  want.push('مزمور النوم','إنجيل النوم','قطع النوم');
-  // الأقسام الفعلية بالترتيب (مع قسم «طلبات» قبل ختام النوم)
-  const exp=want.concat(['ختام الصلاة المدمجة — ختام النوم كاملًا']);if(!r.req)fail('no requests section');
-  const norm=T.map(x=>x.replace(/(مزمور|إنجيل|قطع|قطعة|ختام|تحليل|مقدمة|طلبات|ختام الصلاة).*/,m=>m).slice(0,60));
-  const okOrder=exp.every((e,i)=>(T[i]||'').startsWith(e));
-  if(!okOrder)fail('order: '+JSON.stringify(T));
-  if(r.reqNext.indexOf('ختام الصلاة المدمجة')<0)fail('requests not before final closing: '+r.reqNext);
+  if(r.pair.length!==9)fail('pair '+r.pair);
+  if(!r.req||r.reqNext!=='الصلاة الارتجالية')fail('requests placement: '+r.reqNext);
   if(r.ov)fail('h-overflow');
-  // محتوى: المقدمة ٦ بنود (٣ ثابتة + ٣ خاصة بباكر) وختام النوم كامل (تفضل، مقدمة القانون، القانون، كيرياليسون، قدوس، أبانا، تحليل، ختام = ≥٨)
-  if(r.parts[0]<6)fail('bakr opening parts '+r.parts[0]);
-  const last=r.parts[r.parts.length-1];if(last<8)fail('noum closing parts '+last);
+  const minP=[6,5,5,7,7,7,7,5,7,7,7,7];minP.forEach((n,i)=>{if(r.parts[i]<n)fail('parts of '+EXP[i]+' = '+r.parts[i]+' < '+n)});
+  /* سحب داخل صلاة الثالثة: يمينًا = التالي، يسارًا = السابق */
+  const act=()=>p.evaluate(()=>{const s=document.getElementById('mergedSection3');return ((s.querySelector('.part-btn.active')||{}).textContent||'').trim()});
+  await p.evaluate(()=>{const s=document.getElementById('mergedSection3');s.open=true;s.scrollIntoView()});await p.waitForTimeout(300);
+  const a0=await act();
+  const sw=(dx)=>p.evaluate((dx)=>{const s=document.getElementById('mergedSection3');const el=s.querySelector('.content-card')||s.querySelector('.acc-body');const r=el.getBoundingClientRect();const x=r.left+r.width/2,y=r.top+Math.min(r.height/2,150);const mk=(type,cx)=>{const tc=new Touch({identifier:7,target:el,clientX:cx,clientY:y});el.dispatchEvent(new TouchEvent(type,{bubbles:true,cancelable:true,touches:type==='touchend'?[]:[tc],changedTouches:[tc]}))};mk('touchstart',x);mk('touchend',x+dx)},dx);
+  await sw(120);await p.waitForTimeout(500);const a1=await act();
+  await sw(-120);await p.waitForTimeout(500);const a2=await act();
+  if(a0!=='مزمور'||a1!=='إنجيل'||a2!=='مزمور')fail('swipe '+[a0,a1,a2].join('>'));
   if(errs.length)fail('errs '+errs[0]);await p.close();
 }
 await b.close();srv&&srv.close&&srv.close();console.log(bad?`FAIL ${bad}`:'PASS');process.exit(bad?1:0);
