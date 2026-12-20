@@ -77,6 +77,9 @@ html[data-rf-theme^="church/"] :is(.u-btn,.btn,.l-btn,#tkSend,.today-btn):active
 html[data-rf-theme^="church/"] :is(textarea,input[type=text],input[type=search],input[type=date],select){
   border:1.5px solid var(--ch-gold)!important;border-radius:12px;background-color:#fffaf0}
 html[data-rf-theme^="church/1/"] :is(textarea,input[type=text],input[type=search],input[type=date],select){background-color:#1c1228;color:#F6ECD6}
+/* الوضع الفاتح: خلفية الحقل كريمية فلا بد من نص داكن (كان يرث لون الكريمي فيختفي المكتوب) */
+html[data-rf-theme^="church/"]:not([data-rf-theme^="church/1/"]) :is(textarea,input[type=text],input[type=search],input[type=date],select){color:#2a1a06;-webkit-text-fill-color:#2a1a06}
+html[data-rf-theme^="church/"]:not([data-rf-theme^="church/1/"]) :is(textarea,input[type=text],input[type=search]):placeholder-shown::placeholder{color:#6b5a3f}
 html[data-rf-theme^="church/"] :is(textarea,input,select):focus{outline:3px solid rgba(235,203,126,.7);outline-offset:1px}
 /* صوت الله: فقاعات */
 html[data-rf-theme^="church/"] .tk-say{border-radius:20px 20px 6px 20px}

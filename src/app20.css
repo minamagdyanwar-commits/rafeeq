@@ -249,6 +249,28 @@
   max-height: 120px;
   outline: 0;
 }
+/* الوضع الفاتح في bearer/crown/glory: شريط الكتابة داكن لكن --s-bar-ink داكن أيضًا فكان المكتوب لا يُرى؛ وshroud حدّي (٤٫٤٨) */
+html[data-rf-theme^="bearer/2/"] .tk-in textarea,
+html[data-rf-theme^="crown/2/"] .tk-in textarea,
+html[data-rf-theme^="glory/2/"] .tk-in textarea {
+  color: #f6ecd6;
+  caret-color: #f6ecd6;
+}
+html[data-rf-theme^="bearer/2/"] .tk-in textarea::placeholder,
+html[data-rf-theme^="crown/2/"] .tk-in textarea::placeholder,
+html[data-rf-theme^="glory/2/"] .tk-in textarea::placeholder {
+  color: #cdbf9d;
+}
+html[data-rf-theme^="shroud/2/"] .tk-in textarea {
+  color: #14100a;
+}
+/* حقول الكتابة داخل لوحة الأوراق السفلية (ملاحظة جديدة…): تأخذ لون نص اللوحة نفسها بدل لون ثابت قد يطابق خلفيتها الداكنة في الوضع الفاتح */
+#uSheet .u-sheet-card :is(textarea.u-in, input.u-in, textarea, input[type="text"]) {
+  color: inherit;
+}
+#uSheet .u-sheet-card :is(textarea, input)::placeholder {
+  color: color-mix(in srgb, currentColor 60%, transparent);
+}
 .tk-in textarea:focus-visible {
   outline: 2px solid var(--s-accent, #8a6d1f);
   border-radius: 10px;
