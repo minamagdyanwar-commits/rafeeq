@@ -89,7 +89,7 @@ function cmpPsalm(label, a, sl) {
     const nums = x => { const t = String(x).replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/(\d+)\s*[-–]\s*(\d+)/g, (m0, a1, b1) => { const A = +a1, B = +b1; return B >= A && B - A < 60 ? Array.from({ length: B - A + 1 }, (_, i) => A + i).join(' ') : m0; }); return (t.match(/\d+/g) || []).map(Number); },
       key2 = a => a.slice().sort((p, q) => p - q).join(','),
       refEq2 = (appRef, stRef) => { const A = nums(appRef), S = nums(stRef), ks = key2(S); if (key2(A) === ks) return true; for (const d of [-1, 1]) { const B = A.slice(); B[0] += d; if (key2(B) === ks) return true; } return false; };
-      PSL.push({ label: label + ' ' + k, refEq: refEq2(r.psalmRef, sl[k].ref), dice, appT: r.psalm.replace(/[\u064B-\u0652]/g, ''), stT: sl[k].text, app: r.psalmRef, st: sl[k].ref, onlyApp: [...sa].filter(x => !sb.has(x)).slice(0, 12), onlySt: [...sb].filter(x => !sa.has(x)).slice(0, 12) });
+      PSL.push({ label: label + ' ' + k, refEq: refEq2(r.psalmRef, sl[k].ref), dice, appT: r.psalm.replace(/[\u064B-\u0652]/g, ''), appRaw: r.psalm, slot: k, dayLabel: label, stT: sl[k].text, app: r.psalmRef, st: sl[k].ref, onlyApp: [...sa].filter(x => !sb.has(x)).slice(0, 12), onlySt: [...sb].filter(x => !sa.has(x)).slice(0, 12) });
   });
 }
 let nDay = 0, nSun = 0, nCmp = 0, skip = 0;
@@ -128,6 +128,13 @@ if (process.argv.includes('--psalms')) {
   console.log(`مزامير قُورنت: ${PSL.length} · تشابه ≥٠٫٩: ${PSL.filter(x => x.dice >= .9).length} · ٠٫٦–٠٫٩: ${PSL.filter(x => x.dice >= .6 && x.dice < .9).length} · <٠٫٦: ${PSL.filter(x => x.dice < .6).length}`);
   console.log(`مراجع المزامير: متطابقة الأرقام ${PSL.filter(x => x.refEq).length} · مختلفة ${PSL.filter(x => !x.refEq).length}`);
   if (process.argv.includes('--refs')) { PSL.filter(x => !x.refEq).forEach(x => console.log(`✗ ${x.label}: التطبيق «${x.app}» ↔ St Takla «${x.st}»`)); process.exit(0); }
+  const DU = process.argv.indexOf('--dump');
+  if (DU > 0) {
+    const g = new Map(), SL2 = { oshia: 'عشية', bakr: 'باكر', liturgy: 'إنجيل القداس' };
+    PSL.filter(x => x.dice < .9).forEach(x => { const key = x.appRaw + '||' + x.stT; if (!g.has(key)) g.set(key, { appRef: x.app, appText: x.appRaw, stRef: x.st, stText: x.stT, dice: +x.dice.toFixed(2), refEq: x.refEq, slots: [] }); g.get(key).slots.push({ day: x.dayLabel, slot: SL2[x.slot] }); });
+    const arr = [...g.values()].sort((a, b) => a.dice - b.dice).map((x, i) => ({ id: 'p' + (i + 1), ...x }));
+    writeFileSync(process.argv[DU + 1], JSON.stringify(arr)); console.log(`${arr.length} نصًا مختلفًا فريدًا من ${PSL.filter(x => x.dice < .9).length} موضعًا`); process.exit(0);
+  }
   const SH = process.argv.indexOf('--show') > 0 ? process.argv[process.argv.indexOf('--show') + 1] : '';
   if (SH) { PSL.filter(x => x.label.includes(SH)).forEach(x => console.log(`[${x.label}] ${x.dice.toFixed(2)}\n  APP (${x.app}): ${x.appT}\n  ST  (${x.st}): ${x.stT}`)); process.exit(0); }
   PSL.filter(x => x.dice < .9).forEach(x => console.log(`${x.dice.toFixed(2)} ${x.label}: التطبيق «${x.app}» ↔ St Takla «${x.st}» | فقط في التطبيق: ${x.onlyApp.join(' ')} | فقط عند St Takla: ${x.onlySt.join(' ')}`));
