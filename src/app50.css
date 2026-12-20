@@ -9,3 +9,5 @@
 .hm-st .hm-w{grid-column:1/-1}
 .hm-st .hm-lab{grid-column:1/-1;font-size:13px;font-weight:700;padding:0 0 2px}
 #progDay .hm-text .hm-st{font-size:16px;column-gap:10px;line-height:1.9}
+/* سطر الترجمة العربية تحت القبطي المعرّب في الهوسات */
+.hm-st .hm-tr{font-size:.92em;font-weight:400;color:color-mix(in srgb,currentColor 86%,transparent);border-bottom-style:dashed}
