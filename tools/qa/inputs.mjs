@@ -1,4 +1,4 @@
-// وضوح النص المكتوب في حقول الكتابة (صوت الله + ملاحظة سريعة) في كل التصاميم والوضعين: تباين النص مع خلفية الحقل الفعلية ≥ ٤٫٥. node tools/qa/inputs.mjs [designs] [mode]
+// وضوح النص المكتوب في حقول الكتابة (صوت الله + ملاحظة سريعة + تاريخ التدوين) في كل التصاميم والوضعين: تباين النص مع خلفية الحقل الفعلية ≥ ٤٫٥. node tools/qa/inputs.mjs [designs] [mode]
 const PW=process.env.PW||'/opt/node-tools/node_modules/playwright/index.mjs';
 const { chromium }=await import(PW);
 import {serve} from './serve.mjs';
@@ -22,6 +22,10 @@ for(const d of des)for(const mode of MODES){
   await p.evaluate(()=>{try{__F.noteDialog({src:''})}catch(e){}});await p.waitForTimeout(500);
   const sel=await p.evaluate(()=>{const e=[...document.querySelectorAll('textarea')].find(x=>x.id!=='tkText'&&x.offsetParent);return e?(e.id?'#'+e.id:'textarea'):null});
   if(sel){await p.evaluate(s=>{const e=document.querySelector(s);e.value='ملاحظة أكتبها';e.dispatchEvent(new Event('input',{bubbles:true}))},sel);const c2=await measure(sel);if(c2<4.5)fail('note field '+sel+' contrast '+c2)}
+  /* لوحة «تاريخ التدوين»: خانة التاريخ */
+  await p.evaluate(()=>{try{__F.closeSheet&&__F.closeSheet()}catch(e){}});await p.waitForTimeout(200);
+  await p.evaluate(()=>{try{__F.dayDialog()}catch(e){}});await p.waitForTimeout(500);
+  const c3=await measure('#ddIn');if(c3===null)fail('no #ddIn');else if(c3<4.5)fail('#ddIn (date) contrast '+c3);
   if(errs.length)fail('errs '+errs[0]);await p.close();
 }
 await b.close();srv.close&&srv.close();console.log(bad?`FAIL ${bad}`:'PASS');process.exit(bad?1:0);
