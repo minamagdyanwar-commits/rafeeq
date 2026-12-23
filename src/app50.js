@@ -11,6 +11,7 @@
      ومقطع «القرار:» بلون المرد. بين المقاطع فاصل (✝) من app15.css. */
   function halves(l, brk) {
     var w = String(l).trim().split(/\s+/), k = brk && brk[w.join(' ')];
+    if (k === -1) return [w.join(' '), '']; /* سطر بعرض كامل */
     if (k > 0 && k < w.length) return [w.slice(0, k).join(' '), w.slice(k).join(' ')]; /* فاصل صريح من content/hymns (|) */
     if (w.length < 4) return [w.join(' '), ''];
     var tot = w.join(' ').length, acc = 0, best = 1, bd = 1e9;
@@ -18,18 +19,18 @@
     var a = w.slice(0, best).join(' '), b = w.slice(best).join(' ');
     return /^[()\d٠-٩*+\s]+$/.test(b) ? [w.join(' '), ''] : [a, b];
   }
-  function two(t, brk) {
+  function two(t, brk, trl) {
     var ls = String(t).split('\n').map(function (x) { return x.trim(); }).filter(Boolean), ref = false;
     if (ls.length && /^(القرار|قرار)\s*:?$/.test(ls[0])) { ref = true; ls.shift(); }
-    var c = ref ? 'hm-r' : 'hm-p';
+    var c0 = ref ? 'hm-r' : 'hm-p';
     return '<div class="hm-st">' + (ref ? '<span class="hm-lab">القرار</span>' : '') + ls.map(function (l) {
-      var h = halves(l, brk);
+      var h = halves(l, brk), c = c0 + (trl && trl[l.trim().replace(/\s+/g, ' ')] ? ' hm-tr' : '');
       return h[1] ? '<span class="' + c + '">' + esc(h[0]) + '</span><span class="' + c + '">' + esc(h[1]) + '</span>' : '<span class="' + c + ' hm-w">' + esc(h[0]) + '</span>';
     }).join('') + '</div>';
   }
   function stanza(h, t) {
     var rf = h && h.refrain;
-    if (!rf || !rf.length) return two(t, h && h.brk);
+    if (!rf || !rf.length) return two(t, h && h.brk, h && h.trl);
     var rows = [];
     String(t).split('\n').forEach(function (l) {
       var isR = rf.indexOf(l.trim()) > -1, last = rows[rows.length - 1];

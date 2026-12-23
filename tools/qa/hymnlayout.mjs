@@ -12,7 +12,7 @@ for(const d of des)for(const mode of MODES)for(const W of [390,360,768]){
   await p.addInitScript(([d,m])=>{if(sessionStorage.__i)return;sessionStorage.__i='1';localStorage.setItem('rafeeq_v76_design',d);localStorage.setItem('khalwa_settings_v80',JSON.stringify({themeMode:m}));localStorage.setItem('rafeeq_onboarded','1')},[d,mode]);
   await p.goto(BASE+'/index.html');await p.waitForTimeout(1200);
   /* بيانات: لا | في النص، وكل سطر له فاصل صريح يُقسّم حيث حُدد */
-  const dat=await p.evaluate(()=>__hymns.filter(h=>!h.refrain).map(h=>({id:h.id,leak:h.lines.join('\n').includes('|'),brk:Object.keys(h.brk||{}).length,tot:h.lines.join('\n').split('\n').filter(l=>l.trim()&&!/:\s*$/.test(l)).length})));
+  const dat=await p.evaluate(()=>__hymns.filter(h=>!h.refrain).map(h=>({id:h.id,leak:h.lines.join('\n').includes('|')||h.lines.join('\n').includes('~'),brk:Object.keys(h.brk||{}).length,tot:h.lines.join('\n').split('\n').filter(l=>l.trim()&&!/:\s*$/.test(l)).length})));
   for(const x of dat){if(x.leak)fail(x.id+' | leaked');if(W===390&&x.brk<x.tot*0.6)fail(x.id+' few explicit breaks '+x.brk+'/'+x.tot)}
   const ids=W===390?await p.evaluate(()=>__hymns.map(h=>h.id)):['malek_elmoluk','afta7_fay'];
   for(const id of ids){
