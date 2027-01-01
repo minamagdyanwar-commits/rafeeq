@@ -111,6 +111,7 @@ const appSlots = r => ({ oshiaP: r.oshia && r.oshia.psalmRef, oshiaG: r.oshia &&
 const appPsalmText = (r, k) => (r[k] || {}).psalm;
 const fmtC = o => o.c1 === o.c2 ? `${ard(o.c1)}: ${ard(o.v1)}${o.v2 !== o.v1 ? '-' + ard(o.v2) : ''}` : `${ard(o.c1)}: ${ard(o.v1)} – ${ard(o.c2)}: ${ard(o.v2)}`;
 const canon = o => o.c1 + ':' + o.v1 + '-' + o.c2 + ':' + o.v2;
+const nv = v => { const out = []; for (const part of String(v).split(/[،,]/)) { const m = part.trim().match(/^(\d+)(?:\s*-\s*(\d+))?$/); if (!m) return null; for (let i = +m[1]; i <= +(m[2] || m[1]); i++) out.push(i); } return out; };
 const results = []; // {label, page, slot, app, st(parsed), status}
 function parsePsalm(h) { // → {c, verses:'5-6، 8'} أو null
   const x = h.replace(/[\u064B-\u0652]/g, '').replace(/[–—]/g, '-').replace(/^\s*مز\s*/, '').trim(); let m;
@@ -150,6 +151,28 @@ function cmpOne(label, page, slots, hr, r, stPs, bodies) {
     results.push({ label, page, slot, raw: h, app: aRef, st: pick ? { bk: pick.bk, c1: pick.c1, v1: pick.v1, c2: pick.c2, v2: pick.v2, bi: pick.bi } : null, why, status: !aRef ? 'no-app' : same ? 'same' : !pick ? 'suspect' : (a && a.complex ? 'complex' : 'diff') });
   });
 }
+
+let SUNT = '';
+const SL2 = { oshiaG: 'إنجيل العشية', bakrG: 'إنجيل باكر', boulos: 'البولس', catholicon: 'الكاثوليكون', abraksis: 'الإبركسيس', liturgyG: 'إنجيل القداس' };
+function sunLabels(t) { const o = {}; for (const [k, lb] of Object.entries(SL2)) { const m = t.match(new RegExp(lb + '\\s*\\(\\s*([^)]+?)\\s*\\)\\s*:-')); if (m) o[k] = m[1]; } return o; }
+function cmpSun(label, page, slots, hr, stPs, bodies) { // الآحاد: ترتيب عنوان الصفحة مختلف، فنعتمد تسميات المتن
+  for (const slot of ORDER) {
+    const aRef = slots[slot], isP = /P$/.test(slot);
+    if (isP) {
+      const kind = slot.replace(/P$/, ''), sp = stPs[kind]; let ps = null;
+      const bm = sp && sp.ref.replace(/\s+/g, '').match(/^(?:مز)?(\d+):(.+)$/), bv = bm && nv(bm[2].replace(/،/g, ','));
+      if (bm && bv) for (const h of hr) { const c = parsePsalm(h); const hv = c && nv(c.v); if (!c || !hv || hv.length !== bv.length) continue; if (!(+bm[1] === c.c || +bm[1] === c.c + 1)) continue; const d = bv.map((v, i) => v - hv[i]); if (d.every(z => z === d[0]) && d[0] >= 0 && d[0] <= 2) { ps = c; break; } }
+      const appN = normRef(aRef).replace(/^مزمور/, ''), stN = ps ? ps.c + ':' + ps.v.replace(/،/g, ',') : '';
+      results.push({ label, page, slot, raw: sp ? sp.ref : '', app: aRef, ps, txt: sp ? sp.text : null, bref: sp ? sp.ref : null, why: '', status: !aRef ? 'no-app' : !ps ? 'suspect' : appN === stN ? 'same' : /\+/.test(aRef) ? 'complex' : 'diff' });
+      continue;
+    }
+    const b = sunLabels(SUNT)[slot]; let cands = b ? parseST(b) : null, pick = null;
+    if (cands) { cands = cands.map(c => ({ ...c, bi: findByAbbr(c.bk) })).filter(c => c.bi >= 0 && verseText(c.bi, c) && (c.c2 > c.c1 || c.v2 >= c.v1)); pick = cands[0] || null; }
+    const a = aRef ? parseApp(aRef) : null;
+    const same = a && !a.complex && pick && a.c1 === pick.c1 && a.v1 === pick.v1 && a.c2 === pick.c2 && a.v2 === pick.v2 && findBook(a.bk) === pick.bi;
+    results.push({ label, page, slot, raw: b || '', app: aRef, st: pick ? { bk: pick.bk, c1: pick.c1, v1: pick.v1, c2: pick.c2, v2: pick.v2, bi: pick.bi } : null, why: pick ? '' : (b ? 'body-mismatch' : 'no-body'), status: !aRef ? 'no-app' : same ? 'same' : !pick ? 'suspect' : (a && a.complex ? 'complex' : 'diff') });
+  }
+}
 function daysSrc(m, d, lines) {
   const bl = lines.find(l => new RegExp('(^|\\s)' + d + '\\s+' + MN[m - 1].replace(/ة$/, '[ةه]').replace(/^أ/, '[أا]') + '\\s+تُقرأ\\s+قراءات').test(l));
   const m2 = bl && bl.match(/قراءات\s+(\d+)\s+(\S+)/);
@@ -168,6 +191,13 @@ for (let m = 1; m <= 13; m++) {
     results.filter(x => x.label === `${d} ${MN[m - 1]}`).forEach(x => { x.borrowed = a.b ? a.b.month + '-' + a.b.day : null; x.day = k; });
   }
 }
+const ORDW = { 'الأوّل': 1, 'الأول': 1, 'الثاني': 2, 'الثالث': 3, 'الرابع': 4, 'الخامس': 5 }; let nSun = 0;
+for (const [kk, a] of Object.entries(app.suns)) {
+  const [ow, mn] = kk.split('|'), n = ORDW[ow], mi = MN.findIndex(x => x.replace(/[أا]/g, 'ا').replace(/[ةه]$/, '') === mn.replace(/[أا]/g, 'ا').replace(/[ةه]$/, '')); if (!n || mi < 0) continue;
+  const sb = page(`katamares-sundays/${SL[MS[mi]].replace('hator', 'hatour').replace('masra', 'mesra')}-${n}.html`); if (!sb) continue; const t = text(sb), hr = headerRefs(t); if (!hr) continue; nSun++; SUNT = t;
+  const lab = `الأحد ${ow} من ${mn}`, before = results.length; cmpSun(lab, `S${mi + 1}-${n}`, appSlots(a.r), hr, pageSalms(t), pageBodies(t)); results.slice(before).forEach(x => { x.sun = true; });
+}
+console.log('آحاد:', nSun);
 console.log('قُورن', nDay, 'يومًا');
 const by = {}; results.forEach(x => { by[x.status] = (by[x.status] || 0) + 1; }); console.log(by);
 writeFileSync(join(root, 'tools/qa/.takla-cache/_sync.json'), JSON.stringify(results));
@@ -175,7 +205,6 @@ await Promise.resolve();
 
 /* ======== المزامير: تحليل اتساق العنوان/المتن ثم التطبيق ======== */
 const psBook = findByAbbr('مز');
-const nv = v => { const out = []; for (const part of String(v).split(/[،,]/)) { const m = part.trim().match(/^(\d+)(?:\s*-\s*(\d+))?$/); if (!m) return null; for (let i = +m[1]; i <= +(m[2] || m[1]); i++) out.push(i); } return out; };
 const words = x => new Set(normT(x).split(' ').filter(w => w.length > 2));
 function overlap(a, b) { const A = words(a), B = words(b); if (!A.size) return 0; let n = 0; A.forEach(w => B.has(w) && n++); return n / A.size; }
 const psalmPlan = new Map(); // key page|slot → {ref, text}
@@ -205,17 +234,19 @@ const srcPath = join(root, 'src/app5.js'); let src = readFileSync(srcPath, 'utf8
 const ast = acorn.parse(src, { ecmaVersion: 2022, sourceType: 'script' });
 const pk = p => p.key.type === 'Identifier' ? p.key.name : String(p.key.value);
 const prop = (o, k) => o.properties.find(p => p.key && pk(p) === k);
-const nodes = { days: {}, lit: {} };
+const nodes = { days: {}, lit: {}, sun: {} };
 walk.ancestor(ast, { ObjectExpression(node, anc) {
   const a = anc.slice().reverse();
   const r = prop(node, 'readings');
   if (r && r.value.type === 'ArrayExpression') { const dayP = a[1], monP = a[3], rootO = a[4]; if (dayP && monP && rootO && dayP.type === 'Property' && monP.type === 'Property') (nodes.days[rootO.start] ||= {})[pk(monP) + '-' + pk(dayP)] = Object.fromEntries(r.value.elements.map(e => [prop(e, 'key').value.value, e])); return; }
   const k = prop(node, 'key'); if (k && k.value.value === 'liturgy' && prop(node, 'gospelRef') && a[1] && a[1].type === 'Property' && a[3] && a[3].type === 'Property' && pk(a[3]) === 'days') nodes.lit[pk(a[1])] = node;
+  else if (k && k.value.value === 'liturgy' && prop(node, 'gospelRef') && a[1] && a[1].type === 'Property' && a[3] && a[3].type === 'Property' && pk(a[3]) === 'sun') nodes.sun[pk(a[1])] = node;
 } });
 const rootsK = Object.keys(nodes.days).map(Number).sort((x, y) => x - y); const EN = nodes.days[rootsK[0]];
 const edits = [], log = [];
 const lit = k => nodes.lit[k];
-const slotNode = (page, slot) => slot.startsWith('liturgy') ? lit(page) : (EN[page] || {})[slot.replace(/[PG]$/, '')];
+const SN = nodes.days[rootsK[1]];
+const slotNode = (page, slot) => page[0] === 'S' ? (slot.startsWith('liturgy') ? nodes.sun[page.slice(1)] : (SN[page.slice(1)] || {})[slot.replace(/[PG]$/, '')]) : slot.startsWith('liturgy') ? lit(page) : (EN[page] || {})[slot.replace(/[PG]$/, '')];
 const setv = (o, k, val) => { const p = prop(o, k); if (!p) throw new Error('no ' + k); edits.push([p.value.start, p.value.end, JSON.stringify(val)]); };
 const getv = (o, k) => { const p = prop(o, k); return p && p.value.value; };
 /* 1) المزامير */
@@ -225,10 +256,16 @@ for (const [key, v] of psalmPlan) {
   setv(n, 'psalmRef', v.ref); setv(n, 'psalm', txt); log.push(`مزمور ${page} ${slot}: «${getv(n, 'psalmRef')}» → «${v.ref}»`);
 }
 /* 2) الأناجيل والرسائل (ثلاث حالات مؤكدة) */
-const cut = (page, slot, refOld, refNew, fn) => { const n = slotNode(page, slot); if (!n) throw new Error('no node ' + page + slot); const rk = slot.startsWith('liturgy') ? 'gospelRef' : 'shortRef', tk = slot.startsWith('liturgy') ? 'gospel' : 'pericope'; if (getv(n, rk) !== refOld) throw new Error('ref mismatch ' + page + slot + ' ' + getv(n, rk)); const t = getv(n, tk), nt = fn(t); if (!nt || nt === t) throw new Error('no change ' + page + slot); setv(n, rk, refNew); setv(n, tk, nt); log.push(`${page} ${slot}: «${refOld}» → «${refNew}»`); };
+const cut = (page, slot, refOld, refNew, fn) => { const n = slotNode(page, slot); if (!n) throw new Error('no node ' + page + slot); const rk = slot.startsWith('liturgy') ? 'gospelRef' : 'shortRef', tk = slot.startsWith('liturgy') ? 'gospel' : 'pericope'; if (getv(n, rk) === refNew) return; if (getv(n, rk) !== refOld) throw new Error('ref mismatch ' + page + slot + ' ' + getv(n, rk)); const t = getv(n, tk), nt = fn(t); if (!nt || nt === t) throw new Error('no change ' + page + slot); setv(n, rk, refNew); setv(n, tk, nt); log.push(`${page} ${slot}: «${refOld}» → «${refNew}»`); };
 cut('1-8', 'liturgyG', 'متى ٢٣: ١٣-٣٦', 'متى ٢٣: ١٤-٣٦', t => { const i = t.indexOf('ويل لكم', 20); if (i < 0 || !t.startsWith('«لكن ويل لكم')) return null; return '«' + t.slice(i); });
 cut('1-17', 'abraksis', 'أعمال ١٠: ٣٤-٤٣', 'أعمال ١٠: ٣٤-٤٢', t => { const a = t.indexOf('له يشهد جميع الأنبياء'), b = t.indexOf('». (', a); if (a < 0 || b < 0) return null; return t.slice(0, a).trimEnd().replace(/[.،]?$/, '') + '.' + '»' + t.slice(b + 1); });
 cut('6-2', 'boulos', 'عبرانيين ١٣: ٧-٢٥', 'عبرانيين ١٣: ٧-٢٤', t => { const a = t.indexOf('النعمة مع جميعكم'); if (a < 0) return null; const b = t.indexOf('. (', a); return t.slice(0, a).trimEnd() + ' ' + t.slice(b + 2).trimStart(); });
+/* الأحد الرابع من بابه: كاثوليكون يعقوب ٤: ١٧ – ٥: ١١ (St Takla) بدل ٥: ١٤-٢٠؛ النص فان دايك + الخاتمة الموجودة */
+{ const n = slotNode('S2-4', 'catholicon'); if (getv(n, 'shortRef') !== 'يعقوب ٤: ١٧ – ٥: ١١') {
+    if (getv(n, 'shortRef') !== 'يعقوب ٥: ١٤-٢٠') throw new Error('baba4 cath ' + getv(n, 'shortRef'));
+    const old = getv(n, 'pericope'), tail = old.slice(old.lastIndexOf('». (') + 2), bi = findByAbbr('يع');
+    const vs = verseText(bi, { c1: 4, v1: 17, c2: 5, v2: 11 }); if (!vs) throw new Error('james');
+    setv(n, 'shortRef', 'يعقوب ٤: ١٧ – ٥: ١١'); setv(n, 'pericope', vs.join(' ').replace(/^«?/, '«').replace(/»?$/, '') + '». ' + tail.replace(/^\(/, '(')); log.push('S2-4 catholicon: يعقوب ٥: ١٤-٢٠ → ٤: ١٧ – ٥: ١١'); } }
 console.log(log.join('\n'));
 console.log('تعديلات:', edits.length / 2, 'خانة');
 if (DO) { edits.sort((x, y) => y[0] - x[0]); for (const [s, e, v] of edits) src = src.slice(0, s) + v + src.slice(e); writeFileSync(srcPath, src); console.log('كُتب src/app5.js'); }
