@@ -1,59 +1,53 @@
 #!/usr/bin/env node
 /* يجمع قراءات avabishoy.com/katamaras (المصدر الأول للقراءات) إلى tools/qa/.site-cache/coptic.json
-   بالتاريخ القبطي لأن الموقع (Blazor) يحسب مقابله الميلادي بنفسه. المفتاح: "السنة/شهر-يوم" ويُخزَّن {wd, text}.
-   المرحلة أ: السنة القبطية ١٧٤٣ كلها. المرحلة ب: سنوات لاحقة للأيام التي وقعت أحدًا (لنسخة أيام الأسبوع) وللأحاد الناقصة (شهر×أسبوع).
-   الاستخدام: node tools/qa/site-scrape.mjs */
+   الموقع (Blazor) يحسب التاريخ الميلادي بنفسه، فنعتمد الصفحة فقط إذا طابق تاريخها الميلادي والقبطي ما نتوقعه
+   (وثبت نصها في قراءتين متتاليتين) — هذا يمنع التقاط صفحة قديمة. المفتاح "السنة/شهر-يوم" ⇐ {g:[سنة,شهر,يوم], sun, text}.
+   الأوضاع: (بلا معاملات) السنة القبطية ١٧٤٣ كلها ثم بدائل أيام الأحاد والأيام الناقصة من سنوات أخرى ثم أحاد الأسبوع الخامس.
+   متغيرات: WORKERS (افتراضي 2)، WAITN (عدد مرات الانتظار، افتراضي 60). */
 import { writeFileSync, existsSync, readFileSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const { chromium } = await import('/opt/node-tools/node_modules/playwright/index.mjs');
 const dir = join(dirname(fileURLToPath(import.meta.url)), '.site-cache'); mkdirSync(dir, { recursive: true });
 const out = join(dir, 'coptic.json'); const res = existsSync(out) ? JSON.parse(readFileSync(out, 'utf8')) : {};
-const MNN = { 'توت': 1, 'بابه': 2, 'هاتور': 3, 'كيهك': 4, 'طوبه': 5, 'طوبة': 5, 'امشير': 6, 'أمشير': 6, 'برمهات': 7, 'برمودة': 8, 'برموده': 8, 'بشنس': 9, 'بؤونة': 10, 'بؤونه': 10, 'ابيب': 11, 'أبيب': 11, 'مسرى': 12, 'نسئ': 13, 'نسيء': 13 };
+const jd = (y, m, d) => { const a = Math.floor((14 - m) / 12), yy = y + 4800 - a, mm = m + 12 * a - 3; return d + Math.floor((153 * mm + 2) / 5) + 365 * yy + Math.floor(yy / 4) - Math.floor(yy / 100) + Math.floor(yy / 400) - 32045; };
+export const copt = (y, m, d) => { const c = jd(y, m, d) - 1825030; const yr = Math.floor((4 * c + 1463) / 1461), doy = c - (365 * (yr - 1) + Math.floor(yr / 4)); return { year: yr, month: Math.floor(doy / 30) + 1, day: (doy % 30) + 1 }; };
+const greg = {}; for (let t = Date.UTC(2026, 0, 1); t < Date.UTC(2040, 0, 1); t += 864e5) { const D = new Date(t), c = copt(D.getUTCFullYear(), D.getUTCMonth() + 1, D.getUTCDate()); greg[`${c.year}/${c.month}-${c.day}`] = [D.getUTCFullYear(), D.getUTCMonth() + 1, D.getUTCDate(), D.getUTCDay()]; }
 const br = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
 async function mk() { const p = await (await br.newContext()).newPage(); await p.route(/googletagmanager|cloudflareinsights|fonts\.g/, r => r.abort()); await p.goto('https://avabishoy.com/katamaras/', { waitUntil: 'networkidle', timeout: 90000 }); p.year = 1743; return p; }
+const snap = p => p.evaluate(() => { const g = n => document.querySelector('select[name="' + n + '"]')?.value, b = document.body.innerText, i = b.indexOf('مصدر القطمارس'); return { t: i < 0 ? '' : b.slice(i), gy: +document.querySelector('input[name="model.Year"]')?.value, gm: +g('model.Month'), gd: +g('model.Day'), cy: +document.querySelector('input[name="model.CopticYear"]')?.value, cm: +g('model.CopticMonth'), cd: +g('model.CopticDay') }; });
 async function get(p, y, m, d) {
-  if (p.year !== y) { await p.fill('input[name="model.CopticYear"]', String(y)); await p.keyboard.press('Enter'); await p.waitForTimeout(1500); p.year = y; }
-  await p.selectOption('select[name="model.CopticMonth"]', String(m)); await p.waitForTimeout(400);
+  const G = greg[`${y}/${m}-${d}`]; if (!G) return null;
+  if (p.year !== y) { await p.fill('input[name="model.CopticYear"]', String(y)); await p.keyboard.press('Enter'); await p.waitForTimeout(2000); p.year = y; }
+  await p.selectOption('select[name="model.CopticMonth"]', String(m)); await p.waitForTimeout(600);
   await p.selectOption('select[name="model.CopticDay"]', String(d));
-  for (let i = 0; i < (+process.env.WAITN || 40); i++) {
-    await p.waitForTimeout(400);
-    const r = await p.evaluate(() => { const b = document.body.innerText, i = b.indexOf('مصدر القطمارس'), j = b.indexOf('‹'); return { t: i < 0 ? '' : b.slice(i), wd: j < 0 ? '' : (b.slice(j + 1, j + 30).trim().split('\n')[0] || ''), sy: document.querySelector('input[name="model.CopticYear"]').value, sd: document.querySelector('select[name="model.CopticDay"]').value, sm: document.querySelector('select[name="model.CopticMonth"]').value }; });
-    if (+r.sd !== d || +r.sm !== m || +r.sy !== y || r.t.length < 1500) continue;
-    const T = r.t.match(/اليوم\s*:\s*(\d+)\s+(\S+)/), S = r.t.slice(0, 2500).match(/(?:الاحد|الأحد)\s+(\S+)\s+من\s+(?:ال)?شهر\s+(\S+)/), sun = /الاحد|الأحد/.test(r.wd);
-    const sig = r.t.slice(0, 900);
-    if (sun ? (S && MNN[S[2]] === m) : T ? (+T[1] === d && MNN[T[2]] === m) : sig !== p.lastSig) { p.lastSig = sig; return { wd: r.wd, sun, text: r.t }; }
+  let prev = null;
+  for (let i = 0; i < (+process.env.WAITN || 60); i++) {
+    await p.waitForTimeout(500);
+    const r = await snap(p);
+    const ok = r.cy === y && r.cm === m && r.cd === d && r.gy === G[0] && r.gm === G[1] && r.gd === G[2] && r.t.length > 1500;
+    if (ok && prev === r.t) return { g: G.slice(0, 3), sun: G[3] === 0, text: r.t };
+    prev = ok ? r.t : null;
+    if (i === 20 && !ok) { await p.selectOption('select[name="model.CopticDay"]', String(d)).catch(() => { }); }
   }
   return null;
 }
-async function run(tasks, W = +process.env.WORKERS || 4) {
-  let done = 0; const q = tasks.slice();
-  await Promise.all(Array.from({ length: W }, async () => { const p = await mk(); while (q.length) { const [y, m, d] = q.shift(), k = `${y}/${m}-${d}`; if (res[k]) continue; let v = null; try { v = await get(p, y, m, d); } catch (e) { } if (v) res[k] = v; else console.log('لم يتحقق', k); if (++done % 25 === 0) { writeFileSync(out, JSON.stringify(res)); console.log('تم', done, '/', tasks.length); } } }));
+async function run(tasks, W = +process.env.WORKERS || 2) {
+  let done = 0; const q = tasks.filter(([y, m, d]) => !res[`${y}/${m}-${d}`]);
+  await Promise.all(Array.from({ length: W }, async () => { const p = await mk(); while (q.length) { const [y, m, d] = q.shift(), k = `${y}/${m}-${d}`; let v = null; try { v = await get(p, y, m, d); } catch (e) { } if (v) res[k] = v; else console.log('لم يتحقق', k); if (++done % 20 === 0) { writeFileSync(out, JSON.stringify(res)); console.log('تم', done); } } }));
   writeFileSync(out, JSON.stringify(res));
 }
-const A = []; for (let m = 1; m <= 13; m++) for (let d = 1; d <= (m === 13 ? 5 : 30); d++) A.push([1743, m, d]);
-if (process.env.TASKS) { await run(JSON.parse(readFileSync(process.env.TASKS, 'utf8')), +process.env.WORKERS || 2); console.log('مهام منفذة', Object.keys(res).length); await br.close(); process.exit(0); }
-await run(A); if (process.env.PHASE === 'A') { console.log('أ فقط', Object.keys(res).length); await br.close(); process.exit(0); }
-/* ب */
-const have = k => res[k];
-const B = [];
-for (let m = 1; m <= 12; m++) for (let n = 1; n <= 5; n++) {
-  const days = n === 5 ? [29, 30] : Array.from({ length: 7 }, (_, i) => (n - 1) * 7 + 1 + i);
-  if (!Object.entries(res).some(([k, v]) => v.sun && k.startsWith(`${k.split('/')[0]}/${m}-`) && days.includes(+k.split('-')[1]))) for (let y = 1744; y <= 1750; y++) for (const d of days) B.push([y, m, d]);
-}
-for (let m = 1; m <= 13; m++) for (let d = 1; d <= (m === 13 ? 5 : 30); d++) if (res[`1743/${m}-${d}`]?.sun || !res[`1743/${m}-${d}`]) for (const y of [1744, 1745, 1746]) B.push([y, m, d]);
-console.log('المرحلة ب:', B.length);
-/* نكتفي بمحاولة كل (شهر،يوم،سنة) حتى نجد ما نحتاجه */
-const needSun = new Set(), needWk = new Set();
-for (let m = 1; m <= 12; m++) for (let n = 1; n <= 5; n++) needSun.add(`${m}-${n}`);
+const valid = k => { const v = res[k]; const G = greg[k]; return v && v.g && G && v.g[0] === G[0] && v.g[1] === G[1] && v.g[2] === G[2]; };
+for (const k of Object.keys(res)) if (!valid(k)) delete res[k]; /* أي صفحة قديمة الشكل أو بلا تاريخ تُعاد */
+const days = []; for (let m = 1; m <= 13; m++) for (let d = 1; d <= (m === 13 ? 6 : 30); d++) days.push([m, d]);
+const A = days.filter(([m, d]) => greg[`1743/${m}-${d}`]).map(([m, d]) => [1743, m, d]);
+await run(A);
+/* بدائل لأيام الأسبوع: لكل يوم قبطي لم يُجمع له صفحة «غير أحد» نبحث سنة يقع فيها غير أحد */
 const wk = (m, d) => Object.keys(res).some(k => k.endsWith(`/${m}-${d}`) && !res[k].sun);
-const sunKey = (k) => { const [y, md] = k.split('/'); const [m, d] = md.split('-').map(Number); return `${m}-${Math.min(Math.ceil(d / 7), 5)}`; };
-Object.entries(res).forEach(([k, v]) => v.sun && needSun.delete(sunKey(k)));
-const p2 = await mk();
-for (let y = 1744; y <= 1750 && (needSun.size || true); y++) {
-  const T = [];
-  for (let m = 1; m <= 13; m++) for (let d = 1; d <= (m === 13 ? 5 : 30); d++) { const k = `${y}/${m}-${d}`; if (!wk(m, d) || (m <= 12 && needSun.has(`${m}-${Math.min(Math.ceil(d / 7), 5)}`))) T.push([y, m, d]); }
-  if (!T.length) break; console.log('سنة', y, 'مهام', T.length); await run(T);
-  Object.entries(res).forEach(([k, v]) => v.sun && needSun.delete(sunKey(k)));
-}
-console.log('انتهى', Object.keys(res).length, 'ناقص أحاد:', [...needSun].join(' ')); await br.close(); process.exit(0);
+for (let y = 1744; y <= 1750; y++) { const T = days.filter(([m, d]) => !wk(m, d) && greg[`${y}/${m}-${d}`] && !greg[`${y}/${m}-${d}`][3] === false ? false : !wk(m, d) && greg[`${y}/${m}-${d}`] && greg[`${y}/${m}-${d}`][3] !== 0).map(([m, d]) => [y, m, d]); if (!T.length) continue; console.log('بدائل', y, T.length); await run(T); }
+/* أحاد الأسبوع الخامس (يوم ٢٩ أو ٣٠) */
+const sunN = (m, n) => Object.entries(res).some(([k, v]) => v.sun && (([mm, dd]) => +mm === m && Math.min(Math.ceil(+dd / 7), 5) === n)(k.split('/')[1].split('-')));
+for (let y = 1744; y <= 1751; y++) { const T = []; for (let m = 1; m <= 12; m++) for (const d of [29, 30]) { const G = greg[`${y}/${m}-${d}`]; if (G && G[3] === 0 && !sunN(m, 5)) T.push([y, m, d]); } if (T.length) { console.log('أحد خامس', y, T.length); await run(T); } }
+const missing = []; for (let m = 1; m <= 12; m++) for (let n = 1; n <= 5; n++) if (!sunN(m, n)) missing.push(`${m}-${n}`);
+console.log('انتهى', Object.keys(res).length, 'أحاد ناقصة:', missing.join(' '), '· أيام بلا صفحة أسبوع:', days.filter(([m, d]) => !wk(m, d)).map(x => x.join('-')).join(' '));
+await br.close(); process.exit(0);
