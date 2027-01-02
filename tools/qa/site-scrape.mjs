@@ -16,7 +16,7 @@ async function get(p, y, m, d) {
   if (p.year !== y) { await p.fill('input[name="model.CopticYear"]', String(y)); await p.keyboard.press('Enter'); await p.waitForTimeout(1500); p.year = y; }
   await p.selectOption('select[name="model.CopticMonth"]', String(m)); await p.waitForTimeout(400);
   await p.selectOption('select[name="model.CopticDay"]', String(d));
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < (+process.env.WAITN || 40); i++) {
     await p.waitForTimeout(400);
     const r = await p.evaluate(() => { const b = document.body.innerText, i = b.indexOf('مصدر القطمارس'), j = b.indexOf('‹'); return { t: i < 0 ? '' : b.slice(i), wd: j < 0 ? '' : (b.slice(j + 1, j + 30).trim().split('\n')[0] || ''), sy: document.querySelector('input[name="model.CopticYear"]').value, sd: document.querySelector('select[name="model.CopticDay"]').value, sm: document.querySelector('select[name="model.CopticMonth"]').value }; });
     if (+r.sd !== d || +r.sm !== m || +r.sy !== y || r.t.length < 1500) continue;
@@ -25,7 +25,7 @@ async function get(p, y, m, d) {
   }
   return null;
 }
-async function run(tasks, W = 4) {
+async function run(tasks, W = +process.env.WORKERS || 4) {
   let done = 0; const q = tasks.slice();
   await Promise.all(Array.from({ length: W }, async () => { const p = await mk(); while (q.length) { const [y, m, d] = q.shift(), k = `${y}/${m}-${d}`; if (res[k]) continue; let v = null; try { v = await get(p, y, m, d); } catch (e) { } if (v) res[k] = v; else console.log('لم يتحقق', k); if (++done % 25 === 0) { writeFileSync(out, JSON.stringify(res)); console.log('تم', done, '/', tasks.length); } } }));
   writeFileSync(out, JSON.stringify(res));
