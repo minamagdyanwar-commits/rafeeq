@@ -44,7 +44,7 @@ const A = days.filter(([m, d]) => greg[`1743/${m}-${d}`]).map(([m, d]) => [1743,
 await run(A);
 /* بدائل لأيام الأسبوع: لكل يوم قبطي لم يُجمع له صفحة «غير أحد» نبحث سنة يقع فيها غير أحد */
 const wk = (m, d) => Object.keys(res).some(k => k.endsWith(`/${m}-${d}`) && !res[k].sun);
-for (let y = 1744; y <= 1750; y++) { const T = days.filter(([m, d]) => !wk(m, d) && greg[`${y}/${m}-${d}`] && !greg[`${y}/${m}-${d}`][3] === false ? false : !wk(m, d) && greg[`${y}/${m}-${d}`] && greg[`${y}/${m}-${d}`][3] !== 0).map(([m, d]) => [y, m, d]); if (!T.length) continue; console.log('بدائل', y, T.length); await run(T); }
+for (let y = 1744; y <= 1750; y++) { const T = days.filter(([m, d]) => !wk(m, d) && greg[`${y}/${m}-${d}`] && greg[`${y}/${m}-${d}`][3] !== 0).map(([m, d]) => [y, m, d]); if (!T.length) continue; console.log('بدائل', y, T.length); await run(T); }
 /* أحاد الأسبوع الخامس (يوم ٢٩ أو ٣٠) */
 const sunN = (m, n) => Object.entries(res).some(([k, v]) => v.sun && (([mm, dd]) => +mm === m && Math.min(Math.ceil(+dd / 7), 5) === n)(k.split('/')[1].split('-')));
 for (let y = 1744; y <= 1751; y++) { const T = []; for (let m = 1; m <= 12; m++) for (const d of [29, 30]) { const G = greg[`${y}/${m}-${d}`]; if (G && G[3] === 0 && !sunN(m, 5)) T.push([y, m, d]); } if (T.length) { console.log('أحد خامس', y, T.length); await run(T); } }
