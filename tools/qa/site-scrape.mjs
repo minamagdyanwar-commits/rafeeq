@@ -32,6 +32,7 @@ async function run(tasks, W = +process.env.WORKERS || 4) {
   writeFileSync(out, JSON.stringify(res));
 }
 const A = []; for (let m = 1; m <= 13; m++) for (let d = 1; d <= (m === 13 ? 5 : 30); d++) A.push([1743, m, d]);
+if (process.env.TASKS) { await run(JSON.parse(readFileSync(process.env.TASKS, 'utf8')), +process.env.WORKERS || 2); console.log('مهام منفذة', Object.keys(res).length); await br.close(); process.exit(0); }
 await run(A); if (process.env.PHASE === 'A') { console.log('أ فقط', Object.keys(res).length); await br.close(); process.exit(0); }
 /* ب */
 const have = k => res[k];
