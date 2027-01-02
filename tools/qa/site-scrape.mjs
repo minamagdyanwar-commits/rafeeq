@@ -21,7 +21,8 @@ async function get(p, y, m, d) {
     const r = await p.evaluate(() => { const b = document.body.innerText, i = b.indexOf('مصدر القطمارس'), j = b.indexOf('‹'); return { t: i < 0 ? '' : b.slice(i), wd: j < 0 ? '' : (b.slice(j + 1, j + 30).trim().split('\n')[0] || ''), sy: document.querySelector('input[name="model.CopticYear"]').value, sd: document.querySelector('select[name="model.CopticDay"]').value, sm: document.querySelector('select[name="model.CopticMonth"]').value }; });
     if (+r.sd !== d || +r.sm !== m || +r.sy !== y || r.t.length < 1500) continue;
     const T = r.t.match(/اليوم\s*:\s*(\d+)\s+(\S+)/), S = r.t.slice(0, 2500).match(/(?:الاحد|الأحد)\s+(\S+)\s+من\s+(?:ال)?شهر\s+(\S+)/), sun = /الاحد|الأحد/.test(r.wd);
-    if (sun ? (S && MNN[S[2]] === m) : (T && +T[1] === d && MNN[T[2]] === m)) return { wd: r.wd, sun, text: r.t };
+    const sig = r.t.slice(0, 900);
+    if (sun ? (S && MNN[S[2]] === m) : T ? (+T[1] === d && MNN[T[2]] === m) : sig !== p.lastSig) { p.lastSig = sig; return { wd: r.wd, sun, text: r.t }; }
   }
   return null;
 }
